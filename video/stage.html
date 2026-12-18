@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Formal Integration Proofs — Animated Guóhuà Stage v4 (1920x1080)</title>
+<style>
+  :root {
+    --paper: #f4efe3;
+    --card: #faf6eb;
+    --ink: #201d18;
+    --ink-soft: #635c4f;
+    --border: #d9cfb9;
+    --azurite: #24577c;
+    --jade: #286a52;
+    --ochre: #9f6d24;
+    --vermilion: #b23a2c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 1920px; height: 1080px;
+    overflow: hidden;
+    font-family: 'Noto Serif', 'Songti SC', Georgia, 'Times New Roman', serif;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .frame {
+    width: 1920px; height: 1080px;
+    padding: 52px 76px 52px;
+    display: flex; flex-direction: column;
+  }
+
+  /* Pure Title Only — NO bullet/seal box, NO kicker, NO footer */
+  .topbar {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .slide-title {
+    margin: 0; font-size: 42px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink);
+  }
+
+  .body {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 0;
+  }
+
+  /* Scene 1: AI Complexity Hook */
+  .hook-wrap {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    gap: 24px;
+  }
+  .hook-art {
+    width: 1500px; max-height: 670px; object-fit: contain;
+    mix-blend-mode: multiply;
+    filter: brightness(1.04) contrast(1.05);
+    -webkit-mask-image: radial-gradient(ellipse 74% 76% at 50% 50%, #000 66%, transparent 99%);
+    mask-image: radial-gradient(ellipse 74% 76% at 50% 50%, #000 66%, transparent 99%);
+    display: block;
+  }
+  .hook-caption {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 27px; color: var(--ink-soft); text-align: center; max-width: 1180px; line-height: 1.45;
+  }
+  .hook-caption strong { color: var(--ink); }
+
+  /* Scene 2: Three Ways to Safety (reveals 01 -> 02 -> 03 cleanly) */
+  .ways-grid {
+    width: 100%; max-width: 1680px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 38px;
+    align-items: stretch;
+  }
+  .way-card {
+    padding: 38px 36px 36px; border-radius: 16px;
+    background: var(--card); border: 1.5px solid var(--border);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 22px;
+    min-height: 540px;
+  }
+  .way-card.featured {
+    border: 2.5px solid var(--jade);
+    background: rgba(40, 106, 82, 0.045);
+  }
+  .way-num {
+    font-family: ui-monospace, monospace; font-size: 16px; font-weight: 700;
+    letter-spacing: 0.08em; color: var(--ochre);
+  }
+  .way-card.way-2 .way-num { color: var(--azurite); }
+  .way-card.featured .way-num { color: var(--jade); }
+  .way-card h2 {
+    margin: 8px 0 4px; font-size: 32px; font-weight: 700; color: var(--ink); line-height: 1.2;
+  }
+  .way-sub {
+    font-family: ui-monospace, monospace; font-size: 16px; color: var(--ink-soft); margin: 0 0 18px;
+  }
+  .way-box {
+    padding: 18px 20px; border-radius: 10px;
+    background: #f2ecdc; border: 1px solid var(--border);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 16.5px; line-height: 1.55; color: var(--ink);
+    white-space: pre-wrap; margin: 0;
+  }
+  .way-card.featured .way-box {
+    background: rgba(40, 106, 82, 0.07);
+    border-color: rgba(40, 106, 82, 0.28);
+  }
+  .way-verdict {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 21px; line-height: 1.45; color: var(--ink-soft); margin: 0;
+  }
+  .way-verdict strong { color: var(--ink); }
+  .way-card.featured .way-verdict strong { color: var(--jade); }
+
+  /* Scene 3: Animated 3-Step Workflow (reveals 01 -> 02 -> 03 cleanly) */
+  .intro-wrap {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    gap: 32px;
+  }
+  .intro-art-row {
+    width: 1500px; height: 470px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px;
+  }
+  .art-slot {
+    overflow: hidden; border-radius: 14px; position: relative;
+  }
+  .art-slot img {
+    width: 300%; height: 100%; object-fit: cover;
+    mix-blend-mode: multiply;
+    display: block;
+  }
+  .art-slot.slot-0 img { object-position: 0% 50%; margin-left: 0%; }
+  .art-slot.slot-1 img { object-position: 50% 50%; margin-left: -100%; }
+  .art-slot.slot-2 img { object-position: 100% 50%; margin-left: -200%; }
+  .hidden-step { opacity: 0; }
+  .dim-step { opacity: 0.34; }
+
+  .intro-steps {
+    width: 1500px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px;
+    text-align: center;
+  }
+  .intro-step .step-idx {
+    font-family: ui-monospace, monospace; font-size: 16px; font-weight: 700;
+    color: var(--azurite); letter-spacing: 0.08em;
+  }
+  .intro-step h2 {
+    margin: 8px 0 8px; font-size: 31px; font-weight: 700; color: var(--ink);
+  }
+  .intro-step .step-file {
+    font-family: ui-monospace, monospace; font-size: 16px; color: var(--jade);
+    margin: 0 0 8px; font-weight: 600;
+  }
+  .intro-step p {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 20px; line-height: 1.45; color: var(--ink-soft);
+  }
+
+  /* Scene 4: Full Graph Visible Immediately, Fast Spotlight Gliding */
+  .graph-only {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  .graph-only svg { width: 100%; max-width: 1660px; height: 770px; }
+  .whisper-caption {
+    margin-top: 8px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 25px; color: var(--ink-soft);
+  }
+  .whisper-caption strong { color: var(--ink); }
+
+  /* Scenes 5 & 6: Big Graph Left + Minimal Proof Snippet Right */
+  .proof-split {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; gap: 44px;
+  }
+  .proof-graph-col {
+    flex: 1 1 65%;
+    height: 100%;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .proof-graph-col svg { width: 100%; height: 750px; }
+  .proof-side-col {
+    flex: 0 0 570px;
+    display: flex; flex-direction: column; justify-content: center; gap: 20px;
+  }
+  .snippet-tag {
+    font-family: ui-monospace, monospace; font-size: 15px; font-weight: 700;
+    color: var(--azurite); letter-spacing: 0.04em; margin-bottom: -8px;
+  }
+  .snippet-tag.jade { color: var(--jade); }
+  .snippet-tag.vm { color: var(--vermilion); }
+  .snippet {
+    padding: 24px 26px;
+    border-radius: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--azurite);
+  }
+  .snippet.jade { border-left-color: var(--jade); background: rgba(40, 106, 82, 0.06); }
+  .snippet.vm   { border-left-color: var(--vermilion); background: rgba(178, 58, 44, 0.07); }
+  .snippet pre {
+    margin: 0;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 18.5px; line-height: 1.58; color: var(--ink);
+    white-space: pre-wrap;
+  }
+  .snippet.vm pre { color: #7e2117; }
+  .side-note {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 22.5px; line-height: 1.45; color: var(--ink-soft);
+    margin: 0;
+  }
+  .side-note strong { color: var(--ink); }
+
+  /* Scene 7: Complex Pipeline + Rust Production Deployment */
+  .finale-split {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; gap: 44px;
+  }
+  .finale-graph {
+    flex: 1 1 62%;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .finale-graph svg { width: 100%; height: 690px; }
+  .finale-right {
+    flex: 0 0 600px;
+    display: flex; flex-direction: column; justify-content: center; gap: 26px;
+  }
+  .theorem-list {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-direction: column; gap: 13px;
+  }
+  .theorem-list li {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 22px; color: var(--ink);
+    display: flex; align-items: center; gap: 13px;
+  }
+  .chk { color: var(--jade); font-weight: 800; font-size: 23px; }
+  .deploy-box {
+    border-radius: 14px; overflow: hidden;
+    border: 1.5px solid var(--border); background: var(--card);
+    padding: 16px 20px 18px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .deploy-art {
+    width: 100%; height: 225px; object-fit: cover; border-radius: 8px;
+    mix-blend-mode: multiply;
+  }
+  .deploy-caption {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 18px; font-weight: 700; color: var(--azurite); text-align: center;
+  }
+
+  /* SVG Graph Styling */
+  .node-halo { fill: transparent; stroke: transparent; stroke-width: 2; }
+  .node-glyph { stroke: var(--paper); stroke-width: 2.2; opacity: 0.92; }
+  .node-inner { fill: var(--paper); }
+  .node-group.kind-source .node-glyph { fill: #3f392f; }
+  .node-group.kind-filter .node-glyph { fill: #3b5a78; }
+  .node-group.kind-router .node-glyph { fill: #6b4c7a; }
+  .node-group.kind-translator .node-glyph { fill: #376b5a; }
+  .node-group.kind-splitter .node-glyph { fill: #2b6f7a; }
+  .node-group.kind-stateful .node-glyph { fill: #845a35; }
+  .node-group.kind-sink .node-glyph { fill: #5e574b; }
+
+  .node-group.dimmed { opacity: 0.26; }
+  .node-group.region-scope .node-glyph { fill: var(--azurite); opacity: 1; }
+  .node-group.region-scope .node-halo { fill: rgba(36, 87, 124, 0.16); stroke: var(--azurite); }
+  .node-group.region-discharged .node-glyph { fill: var(--jade); opacity: 1; }
+  .node-group.region-discharged .node-halo { fill: rgba(40, 106, 82, 0.15); stroke: var(--jade); }
+  .node-group.region-excluded .node-glyph { fill: var(--ochre); opacity: 0.85; }
+  .node-group.region-excluded .node-halo { fill: rgba(159, 109, 36, 0.10); stroke: var(--ochre); stroke-dasharray: 4 4; }
+  .node-group.region-bug .node-glyph { fill: var(--vermilion); opacity: 1; }
+  .node-group.region-bug .node-halo { fill: rgba(178, 58, 44, 0.18); stroke: var(--vermilion); stroke-width: 2.5; }
+
+  .node-title { fill: var(--ink); font-family: 'Noto Serif', Georgia, serif; font-size: 18px; font-weight: 700; }
+  .node-sub { fill: var(--ink-soft); font-family: ui-monospace, monospace; font-size: 13.5px; }
+  .node-badge { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; }
+  .node-title.sm { font-size: 15.5px; }
+  .node-sub.sm { font-size: 12px; }
+
+  .edge-path { fill: none; stroke: #b4a78f; stroke-width: 2.6; stroke-linecap: round; }
+  .edge-path.dimmed { opacity: 0.22; }
+  .edge-path.region-scope { stroke: var(--azurite); stroke-width: 4; }
+  .edge-path.region-discharged { stroke: var(--jade); stroke-width: 3.6; }
+  .edge-path.region-excluded { stroke: var(--ochre); stroke-width: 2.8; stroke-dasharray: 7 6; }
+  .edge-path.region-bug { stroke: var(--vermilion); stroke-width: 4.2; stroke-dasharray: 9 5; }
+  .edge-label { fill: #6e6555; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14.5px; font-style: italic; }
+  .sg-mist { fill: rgba(36, 87, 124, 0.035); stroke: rgba(95, 88, 76, 0.28); stroke-width: 1.5; stroke-dasharray: 5 7; }
+</style>
+</head>
+<body>
+<div class="frame" id="frame"></div>
+<script>
+const MED_GRAPH = {
+  width: 1060, height: 470, smallText: false,
+  nodes: [
+    { id: 'med-input',   kind: 'source',     x: 105, y: 265, title: 'Patient Record',         subtitle: 'name, nationalId, age',    pos: 'below' },
+    { id: 'med-filter',  kind: 'filter',     x: 305, y: 265, title: 'Validator Filter',       subtitle: '0 < age',                  pos: 'below' },
+    { id: 'med-invalid', kind: 'sink',       x: 470, y: 105, title: 'Invalid Audit Log',      subtitle: 'invalidAudit',             pos: 'above' },
+    { id: 'med-router',  kind: 'router',     x: 525, y: 265, title: 'Consent Router',         subtitle: 'consented ∧ ¬restricted',  pos: 'below' },
+    { id: 'med-vault',   kind: 'sink',       x: 715, y: 105, title: 'Private Hospital Vault', subtitle: 'hospitalVault',            pos: 'above' },
+    { id: 'med-anon',    kind: 'translator', x: 750, y: 288, title: 'PII Anonymizer',         subtitle: 'strips name & nationalId', pos: 'below' },
+    { id: 'med-public',  kind: 'sink',       x: 945, y: 230, title: 'Public Research Feed',   subtitle: 'AnonymizedRecord',         pos: 'above' }
+  ],
+  edges: [
+    { id: 'med-e-in-filter',      d: 'M 124 265 Q 212 244, 285 265' },
+    { id: 'med-e-filter-invalid', d: 'M 313 247 Q 350 146, 452 110', label: 'age = 0', lx: 290, ly: 158 },
+    { id: 'med-e-filter-router',  d: 'M 325 265 Q 418 288, 505 265', label: 'valid', lx: 398, ly: 250 },
+    { id: 'med-e-router-vault',   d: 'M 536 247 Q 588 144, 696 110', label: 'unconsented / restricted', lx: 620, ly: 174 },
+    { id: 'med-e-router-anon',    d: 'M 544 267 Q 642 295, 730 288', label: 'consented & public', lx: 604, ly: 260 },
+    { id: 'med-e-anon-public',    d: 'M 770 284 Q 860 272, 926 235', label: 'anonymized', lx: 805, ly: 238 }
+  ]
+};
+
+const ORDER_GRAPH = {
+  width: 1120, height: 500, smallText: true,
+  group: { x: 492, y: 118, w: 400, h: 362, label: 'Async Scatter-Gather' },
+  nodes: [
+    { id: 'n-in',   kind: 'source',     x: 75,   y: 265, title: 'Order',          subtitle: 'OrderRequest',     pos: 'below' },
+    { id: 'n-flt',  kind: 'filter',     x: 222,  y: 265, title: 'Filter',         subtitle: '0 < amount',       pos: 'below' },
+    { id: 'n-dlq',  kind: 'sink',       x: 350,  y: 92,  title: 'Invalid DLQ',    subtitle: 'invalidOrder',     pos: 'above' },
+    { id: 'n-rtr',  kind: 'router',     x: 375,  y: 265, title: 'Router',         subtitle: 'risk == standard', pos: 'below' },
+    { id: 'n-cmp',  kind: 'sink',       x: 542,  y: 82,  title: 'Compliance',     subtitle: 'complianceReview', pos: 'above' },
+    { id: 'n-sct',  kind: 'splitter',   x: 542,  y: 254, title: 'Scatter',        subtitle: 'fan-out A, B',     pos: 'above' },
+    { id: 'n-buf',  kind: 'stateful',   x: 575,  y: 376, title: 'Async Buffer',   subtitle: 'reorderable',      pos: 'below' },
+    { id: 'n-svcA', kind: 'translator', x: 755,  y: 186, title: 'Payment Svc',    subtitle: '+secretToken',     pos: 'right' },
+    { id: 'n-svcB', kind: 'translator', x: 755,  y: 284, title: 'Inventory Svc',  subtitle: '+warehouseBin',    pos: 'right' },
+    { id: 'n-agg',  kind: 'stateful',   x: 775,  y: 394, title: 'Aggregator',     subtitle: 'completed ledger', pos: 'below' },
+    { id: 'n-red',  kind: 'translator', x: 942,  y: 268, title: 'Redactor',       subtitle: 'strips secrets',   pos: 'right' },
+    { id: 'n-cli',  kind: 'sink',       x: 1012, y: 142, title: 'Client Receipt', subtitle: 'clientReceipt',    pos: 'above' },
+    { id: 'n-aud',  kind: 'sink',       x: 992,  y: 404, title: 'Audit',          subtitle: 'duplicateAudit',   pos: 'below' }
+  ],
+  edges: [
+    { id: 'e1',  d: 'M 93 265 Q 150 250, 204 265' },
+    { id: 'e2',  d: 'M 229 248 Q 252 138, 333 96' },
+    { id: 'e3',  d: 'M 240 265 Q 302 280, 357 265' },
+    { id: 'e4',  d: 'M 384 248 Q 430 140, 524 88' },
+    { id: 'e5',  d: 'M 393 261 Q 460 238, 524 250' },
+    { id: 'e6',  d: 'M 545 270 Q 546 322, 567 358' },
+    { id: 'e7',  d: 'M 584 360 Q 638 232, 738 190' },
+    { id: 'e8',  d: 'M 741 196 Q 684 294, 589 366' },
+    { id: 'e9',  d: 'M 592 372 Q 664 310, 738 286' },
+    { id: 'e10', d: 'M 741 296 Q 682 354, 592 378' },
+    { id: 'e11', d: 'M 593 382 Q 678 410, 758 396' },
+    { id: 'e12', d: 'M 790 384 Q 878 348, 932 280' },
+    { id: 'e13', d: 'M 951 252 Q 994 206, 1008 160' },
+    { id: 'e14', d: 'M 793 398 Q 886 422, 974 406' }
+  ]
+};
+
+function renderHookSvg() {
+  // Minimal Guóhuà expanding complexity tree (human pace -> AI pace with hidden edge-case bugs)
+  return `<svg class="hook-svg" viewBox="0 0 1520 590" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="hmist" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#4a5859" stop-opacity="0.08"/>
+        <stop offset="100%" stop-color="#4a5859" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="M 0 530 Q 320 450, 760 495 T 1520 465 L 1520 590 L 0 590 Z" fill="url(#hmist)"/>
+
+    <!-- Left origin: clean small human-written flow -->
+    <g stroke="#24577c" fill="none" stroke-linecap="round">
+      <path d="M 120 295 Q 250 265, 370 295" stroke-width="3.6"/>
+      <path d="M 370 295 Q 500 225, 640 205" stroke-width="3"/>
+      <path d="M 370 295 Q 500 365, 640 385" stroke-width="3"/>
+    </g>
+
+    <!-- Mid expansion: AI agent generating branches fast -->
+    <g stroke="#6c6455" fill="none" stroke-linecap="round" opacity="0.65">
+      <path d="M 640 205 Q 780 120, 940 108" stroke-width="2.4"/>
+      <path d="M 640 205 Q 785 188, 940 198" stroke-width="2.4"/>
+      <path d="M 640 205 Q 785 268, 940 288" stroke-width="2.4"/>
+      <path d="M 640 385 Q 785 330, 940 322" stroke-width="2.4"/>
+      <path d="M 640 385 Q 785 405, 940 412" stroke-width="2.4"/>
+      <path d="M 640 385 Q 780 475, 940 492" stroke-width="2.4"/>
+    </g>
+
+    <!-- Far right explosion: dense AI-scale complexity web -->
+    <g stroke="#8e8471" fill="none" stroke-linecap="round" opacity="0.52">
+      <path d="M 940 108 Q 1120 65, 1340 72" stroke-width="1.8"/>
+      <path d="M 940 108 Q 1120 112, 1340 124" stroke-width="1.8"/>
+      <path d="M 940 198 Q 1120 155, 1340 176" stroke-width="1.8"/>
+      <path d="M 940 198 Q 1130 220, 1340 232" stroke-width="1.8"/>
+      <path d="M 940 288 Q 1130 255, 1340 286" stroke-width="1.8"/>
+      <path d="M 940 288 Q 1120 330, 1340 342" stroke-width="1.8"/>
+      <path d="M 940 322 Q 1135 280, 1340 232" stroke-width="1.6" stroke-dasharray="5 6"/>
+      <path d="M 940 412 Q 1120 382, 1340 398" stroke-width="1.8"/>
+      <path d="M 940 412 Q 1120 448, 1340 454" stroke-width="1.8"/>
+      <path d="M 940 492 Q 1120 470, 1340 508" stroke-width="1.8"/>
+      <path d="M 940 198 Q 1150 325, 1340 398" stroke-width="1.6" stroke-dasharray="5 6"/>
+    </g>
+
+    <!-- Hidden vermilion edge-case leak path cutting through complexity -->
+    <path d="M 640 205 Q 785 268, 940 288 Q 1130 255, 1340 286" fill="none" stroke="#b23a2c" stroke-width="3.6" stroke-dasharray="9 6"/>
+
+    <!-- Nodes -->
+    <circle cx="120" cy="295" r="14" fill="#24577c"/>
+    <circle cx="370" cy="295" r="12" fill="#24577c"/>
+    <circle cx="640" cy="205" r="10" fill="#3f392f"/>
+    <circle cx="640" cy="385" r="10" fill="#3f392f"/>
+
+    <g fill="#635c4f">
+      <circle cx="940" cy="108" r="7.5"/><circle cx="940" cy="198" r="7.5"/>
+      <circle cx="940" cy="322" r="7.5"/><circle cx="940" cy="412" r="7.5"/><circle cx="940" cy="492" r="7.5"/>
+      <circle cx="1340" cy="72" r="6"/><circle cx="1340" cy="124" r="6"/><circle cx="1340" cy="176" r="6"/>
+      <circle cx="1340" cy="232" r="6"/><circle cx="1340" cy="342" r="6"/><circle cx="1340" cy="398" r="6"/>
+      <circle cx="1340" cy="454" r="6"/><circle cx="1340" cy="508" r="6"/>
+    </g>
+
+    <!-- Vermilion edge-case bug highlight -->
+    <circle cx="940" cy="288" r="16" fill="rgba(178,58,44,0.16)" stroke="#b23a2c" stroke-width="2"/>
+    <circle cx="940" cy="288" r="8" fill="#b23a2c"/>
+    <circle cx="1340" cy="286" r="22" fill="rgba(178,58,44,0.16)" stroke="#b23a2c" stroke-width="2.2"/>
+    <circle cx="1340" cy="286" r="9.5" fill="#b23a2c"/>
+    <text x="1376" y="280" fill="#b23a2c" font-family="-apple-system, sans-serif" font-size="18" font-weight="800">Unseen</text>
+    <text x="1376" y="303" fill="#b23a2c" font-family="-apple-system, sans-serif" font-size="18" font-weight="800">Edge Case</text>
+
+    <!-- Minimal timeline anchors -->
+    <text x="120" y="348" text-anchor="middle" fill="#24577c" font-family="Georgia, serif" font-size="20" font-weight="700">Prompt</text>
+    <text x="640" y="555" text-anchor="middle" fill="#635c4f" font-family="-apple-system, sans-serif" font-size="19">AI-generated modules &amp; branches</text>
+    <text x="1340" y="555" text-anchor="middle" fill="#201d18" font-family="Georgia, serif" font-size="20" font-weight="700">10× complexity</text>
+  </svg>`;
+}
+
+function glyphSvg(kind, x, y) {
+  switch (kind) {
+    case 'source':
+      return `<circle class="node-halo" cx="${x}" cy="${y}" r="24"/><circle class="node-glyph" cx="${x}" cy="${y}" r="13"/><circle class="node-inner" cx="${x}" cy="${y}" r="5.2"/>`;
+    case 'filter':
+      return `<polygon class="node-halo" points="${x},${y-26} ${x+26},${y} ${x},${y+26} ${x-26},${y}"/><polygon class="node-glyph" points="${x},${y-15} ${x+15},${y} ${x},${y+15} ${x-15},${y}"/>`;
+    case 'router':
+      return `<polygon class="node-halo" points="${x},${y-25} ${x+22},${y-12.5} ${x+22},${y+12.5} ${x},${y+25} ${x-22},${y+12.5} ${x-22},${y-12.5}"/><polygon class="node-glyph" points="${x},${y-14.5} ${x+13},${y-7.2} ${x+13},${y+7.2} ${x},${y+14.5} ${x-13},${y+7.2} ${x-13},${y-7.2}"/>`;
+    case 'splitter':
+      return `<polygon class="node-halo" points="${x},${y-24} ${x+23},${y+17} ${x-23},${y+17}"/><polygon class="node-glyph" points="${x},${y-14} ${x+13.5},${y+10} ${x-13.5},${y+10}"/>`;
+    case 'stateful':
+      return `<polygon class="node-halo" points="${x-10},${y-23} ${x+10},${y-23} ${x+23},${y-10} ${x+23},${y+10} ${x+10},${y+23} ${x-10},${y+23} ${x-23},${y+10} ${x-23},${y-10}"/><polygon class="node-glyph" points="${x-6},${y-13.5} ${x+6},${y-13.5} ${x+13.5},${y-6} ${x+13.5},${y+6} ${x+6},${y+13.5} ${x-6},${y+13.5} ${x-13.5},${y+6} ${x-13.5},${y-6}"/>`;
+    case 'sink':
+      return `<rect class="node-halo" x="${x-20}" y="${y-20}" width="40" height="40" rx="8"/><rect class="node-glyph" x="${x-11.5}" y="${y-11.5}" width="23" height="23" rx="4.5"/>`;
+    default:
+      return `<circle class="node-halo" cx="${x}" cy="${y}" r="24"/><circle class="node-glyph" cx="${x}" cy="${y}" r="13"/>`;
+  }
+}
+
+function renderGraph(graph, cfg) {
+  const scopeN = new Set(cfg.scopeNodes || []);
+  const dischN = new Set(cfg.dischargedNodes || []);
+  const exclN  = new Set(cfg.excludedNodes || []);
+  const bugN   = new Set(cfg.bugNodes || []);
+  const scopeE = new Set(cfg.scopeEdges || []);
+  const dischE = new Set(cfg.dischargedEdges || []);
+  const exclE  = new Set(cfg.excludedEdges || []);
+  const bugE   = new Set(cfg.bugEdges || []);
+  const subOverrides = cfg.subOverrides || {};
+  const badgeOverrides = cfg.badgeOverrides || {};
+  const dim = Boolean(cfg.dimUnselected);
+  const sm = graph.smallText ? ' sm' : '';
+
+  const w = graph.width, h = graph.height;
+  let s = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><defs>
+    <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4a5859" stop-opacity="0.08"/><stop offset="100%" stop-color="#4a5859" stop-opacity="0"/></linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#a69b83"/></marker>
+    <marker id="arr-scope" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#24577c"/></marker>
+    <marker id="arr-disch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#286a52"/></marker>
+    <marker id="arr-excl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#9f6d24"/></marker>
+    <marker id="arr-bug" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#b23a2c"/></marker>
+  </defs>`;
+  s += `<path d="M 0 ${h-36} Q ${Math.round(w*0.2)} ${h-104}, ${Math.round(w*0.4)} ${h-62} T ${w} ${h-82} L ${w} ${h} L 0 ${h} Z" fill="url(#m1)"/>`;
+
+  if (graph.group) {
+    const g = graph.group;
+    s += `<rect class="sg-mist" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="48"/>`;
+    s += `<text x="${g.x+24}" y="${g.y+25}" fill="#746b5c" font-size="13" font-style="italic" font-family="Georgia, serif">${g.label}</text>`;
+  }
+
+  for (const e of graph.edges) {
+    let cls = 'edge-path', mk = 'url(#arr)';
+    if (bugE.has(e.id)) { cls += ' region-bug'; mk = 'url(#arr-bug)'; }
+    else if (scopeE.has(e.id)) { cls += ' region-scope'; mk = 'url(#arr-scope)'; }
+    else if (dischE.has(e.id)) { cls += ' region-discharged'; mk = 'url(#arr-disch)'; }
+    else if (exclE.has(e.id)) { cls += ' region-excluded'; mk = 'url(#arr-excl)'; }
+    else if (dim) cls += ' dimmed';
+    s += `<path class="${cls}" d="${e.d}" marker-end="${mk}"/>`;
+    if (e.label) s += `<text class="edge-label" x="${e.lx}" y="${e.ly}">${e.label}</text>`;
+  }
+
+  for (const n of graph.nodes) {
+    let cls = `node-group kind-${n.kind}`, badge = '', bColor = '#635c4f';
+    if (bugN.has(n.id)) { cls += ' region-bug'; badge = badgeOverrides[n.id] || '✗ PROOF FAILS'; bColor = '#b23a2c'; }
+    else if (scopeN.has(n.id)) { cls += ' region-scope'; badge = badgeOverrides[n.id] || cfg.scopeBadge || ''; bColor = '#24577c'; }
+    else if (dischN.has(n.id)) { cls += ' region-discharged'; badge = cfg.hideProvedBadges ? '' : '✓ PROVED'; bColor = '#286a52'; }
+    else if (exclN.has(n.id)) { cls += ' region-excluded'; badge = '⊘ EXCLUDED'; bColor = '#9f6d24'; }
+    else if (dim) cls += ' dimmed';
+
+    let tx = n.x, ty = n.y + 42, sy = n.y + 62, by = n.y + 82, anchor = 'middle';
+    if (n.pos === 'above') { ty = n.y - 44; sy = n.y - 25; by = n.y - 64; }
+    else if (n.pos === 'right') { tx = n.x + 24; ty = n.y - 4; sy = n.y + 13; by = n.y + 30; anchor = 'start'; }
+
+    const subHtml = subOverrides[n.id] || n.subtitle;
+    s += `<g class="${cls}">${glyphSvg(n.kind, n.x, n.y)}`;
+    s += `<text class="node-title${sm}" x="${tx}" y="${ty}" text-anchor="${anchor}">${n.title}</text>`;
+    s += `<text class="node-sub${sm}" x="${tx}" y="${sy}" text-anchor="${anchor}">${subHtml}</text>`;
+    if (badge) s += `<text class="node-badge" x="${tx}" y="${by}" text-anchor="${anchor}" fill="${bColor}">${badge}</text>`;
+    s += `</g>`;
+  }
+  s += `</svg>`;
+  return s;
+}
+
+const WAYS = [
+  {
+    idx: '01',
+    cls: 'way-1',
+    title: 'Unit Tests',
+    sub: 'Sample-based checks',
+    code: 'assert!(run(no_consent).is_empty());\n// Only tests cases you wrote.',
+    verdict: 'Easy to start — <strong>blind to unseen edge cases</strong> as AI scales complexity.'
+  },
+  {
+    idx: '02',
+    cls: 'way-2',
+    title: 'Compiler Laws',
+    sub: 'e.g. Bend 2 / built-in checkers',
+    code: 'law no_leak(x) : DiscreteRule\n// Enforced by language checker.',
+    verdict: 'Catches bugs at compile time — <strong>bounded by compiler rules &amp; new runtime</strong>.'
+  },
+  {
+    idx: '03',
+    cls: 'featured',
+    title: 'Frozen Theorems + Agent Proofs',
+    sub: 'Lean 4 Spec → AI Proof → Rust',
+    code: 'structure VerifiedPipeline where\n  public_only_consented : ∀ xs, ...\n-- Agent proves with full Lean math.',
+    verdict: '<strong>Any mathematical invariant</strong> — proved by the agent, compiled to native Rust.'
+  }
+];
+
+const WORKFLOW_STEPS = [
+  ['01', 'Lock the Theorems', 'Spec.lean (Human-Owned)', 'Freeze invariants the agent can never silently weaken.'],
+  ['02', 'Agent Writes & Proves', 'Pipeline.lean + Proofs.lean', 'AI composes typed EIP blocks and proves every theorem in Lean 4.'],
+  ['03', 'Compile to Rust', 'Lean Core → C FFI → Rust', 'Zero sorries. Ship the exact verified core as a fast binary.']
+];
+
+function renderObjectiveSvg(highlightPublic) {
+  const pubStroke = highlightPublic ? '#286a52' : '#b4a78f';
+  const pubWidth = highlightPublic ? 3.8 : 2.6;
+  const pubFill = highlightPublic ? '#286a52' : '#5e574b';
+  const otherOp = highlightPublic ? '0.42' : '1';
+  const pubMarker = highlightPublic ? 'url(#obj-arr-jade)' : 'url(#obj-arr)';
+  const pubHalo = highlightPublic
+    ? `<rect x="752" y="346" width="44" height="44" rx="10" fill="rgba(40,106,82,0.14)" stroke="#286a52" stroke-width="2.2"/>`
+    : '';
+  const pubBadge = highlightPublic
+    ? `<text x="808" y="396" fill="#286a52" font-family="-apple-system, sans-serif" font-size="13.5" font-weight="800">● LOCKED BY SPEC</text>`
+    : '';
+  return `<svg viewBox="0 0 1060 470" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="om1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4a5859" stop-opacity="0.08"/><stop offset="100%" stop-color="#4a5859" stop-opacity="0"/></linearGradient>
+      <marker id="obj-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#a69b83"/></marker>
+      <marker id="obj-arr-az" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#24577c"/></marker>
+      <marker id="obj-arr-jade" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#286a52"/></marker>
+    </defs>
+    <path d="M 0 434 Q 212 366, 424 408 T 1060 388 L 1060 470 L 0 470 Z" fill="url(#om1)"/>
+
+    <!-- Input node -->
+    <g>
+      <circle cx="135" cy="235" r="24" fill="rgba(36,87,124,0.14)" stroke="#24577c" stroke-width="2"/>
+      <circle cx="135" cy="235" r="13" fill="#24577c"/>
+      <circle cx="135" cy="235" r="5.2" fill="#f4efe3"/>
+      <text class="node-title" x="135" y="282" text-anchor="middle">Patient Record</text>
+      <text class="node-sub" x="135" y="302" text-anchor="middle">name, nationalId, age</text>
+      <text class="node-sub" x="135" y="320" text-anchor="middle">consented, restricted</text>
+    </g>
+
+    <!-- Arrow into black box -->
+    <path d="M 164 235 Q 255 222, 344 235" fill="none" stroke="#24577c" stroke-width="3.4" marker-end="url(#obj-arr-az)"/>
+
+    <!-- Black-box pipeline (not built yet!) -->
+    <rect x="358" y="148" width="246" height="174" rx="22" fill="rgba(36,87,124,0.04)" stroke="#746b5c" stroke-width="2" stroke-dasharray="8 7"/>
+    <text x="481" y="226" text-anchor="middle" fill="#201d18" font-family="Georgia, serif" font-size="22" font-weight="700">Clinical Pipeline</text>
+    <text x="481" y="256" text-anchor="middle" fill="#635c4f" font-family="ui-monospace, monospace" font-size="14">to be built by agent</text>
+    <text x="481" y="278" text-anchor="middle" fill="#286a52" font-family="ui-monospace, monospace" font-size="13.5">(Pipeline.lean)</text>
+
+    <!-- 3 output arrows -->
+    <path d="M 604 190 Q 678 130, 750 108" fill="none" stroke="#b4a78f" stroke-width="2.6" opacity="${otherOp}" marker-end="url(#obj-arr)"/>
+    <path d="M 604 235 Q 680 235, 750 235" fill="none" stroke="#b4a78f" stroke-width="2.6" opacity="${otherOp}" marker-end="url(#obj-arr)"/>
+    <path d="M 604 280 Q 678 342, 750 364" fill="none" stroke="${pubStroke}" stroke-width="${pubWidth}" marker-end="${pubMarker}"/>
+
+    <!-- Output 1: Invalid Audit Log -->
+    <g opacity="${otherOp}">
+      <rect x="762" y="96" width="23" height="23" rx="4.5" fill="#5e574b"/>
+      <text class="node-title" x="808" y="106" text-anchor="start">Invalid Audit Log</text>
+      <text class="node-sub" x="808" y="125" text-anchor="start">invalidAudit (age = 0)</text>
+    </g>
+
+    <!-- Output 2: Private Hospital Vault -->
+    <g opacity="${otherOp}">
+      <rect x="762" y="224" width="23" height="23" rx="4.5" fill="#5e574b"/>
+      <text class="node-title" x="808" y="234" text-anchor="start">Private Hospital Vault</text>
+      <text class="node-sub" x="808" y="253" text-anchor="start">hospitalVault (private)</text>
+    </g>
+
+    <!-- Output 3: Public Research Feed -->
+    <g>
+      ${pubHalo}
+      <rect x="762" y="356" width="23" height="23" rx="4.5" fill="${pubFill}"/>
+      <text class="node-title" x="808" y="362" text-anchor="start">Public Research Feed</text>
+      <text class="node-sub" x="808" y="380" text-anchor="start">AnonymizedRecord</text>
+      ${pubBadge}
+    </g>
+  </svg>`;
+}
+
+const ROUTER_BUG_SUB = 'consented <tspan fill="#b23a2c" text-decoration="line-through">∧ ¬restricted</tspan>';
+
+const BEATS = [
+  // 0: Scene 1 — AI Complexity Hook (no "10x" on slide — voice only)
+  {
+    layout: 'hook',
+    title: 'AI Writes Code Faster Than Humans Can Review It',
+    caption: 'Agents generate code at machine speed — <strong>complexity and hidden bugs</strong> grow just as fast.'
+  },
+
+  // 1, 2, 3: Scene 2 — Three Ways to Safety (animated 01 -> 02 -> 03)
+  { layout: 'three-ways', title: 'Three Ways to Safety', revealCount: 1 },
+  { layout: 'three-ways', title: 'Three Ways to Safety', revealCount: 2 },
+  { layout: 'three-ways', title: 'Three Ways to Safety', revealCount: 3 },
+
+  // 4, 5, 6: Scene 3 — Spec-Locked Agent Workflow (animated 01 -> 02 -> 03)
+  { layout: 'intro', title: 'Lock the Spec. Let the Agent Prove It.', revealCount: 1 },
+  { layout: 'intro', title: 'Lock the Spec. Let the Agent Prove It.', revealCount: 2 },
+  { layout: 'intro', title: 'Lock the Spec. Let the Agent Prove It.', revealCount: 3 },
+
+  // 7, 8: Scene 4 — Objective & Frozen Theorems FIRST (before building the pipeline!)
+  {
+    layout: 'objective',
+    title: 'Example · Clinical Data Pipeline Objective',
+    caption: 'Route raw patient records safely to <strong>three channels</strong> — before writing any pipeline code.'
+  },
+  {
+    layout: 'objective-spec',
+    title: 'Step 1 · Lock the Theorems in Spec.lean',
+    snippetTag: 'Spec.lean  (Human-Locked Contract)',
+    snippetKind: 'jade',
+    snippet: 'public_only_consented :\n  ∀ xs anon,\n    .publicResearch anon ∈ trace xs →\n    ∃ r ∈ xs,\n      0 < r.age ∧ r.consented = true ∧\n      r.restricted = false ∧\n      anon = anonymizeRecord r\n\nconserves_record : Conserves pipeline ...',
+    note: '<strong>Theorems come first.</strong> The agent must satisfy this contract for every possible input stream.'
+  },
+
+  // 9, 10, 11, 12: Scene 5 — Step 2a: Agent Builds Pipeline.lean (full graph + brisk spotlight)
+  {
+    layout: 'graph-only',
+    title: 'Step 2 · Agent Builds Pipeline.lean',
+    graph: MED_GRAPH,
+    graphCfg: { scopeNodes: ['med-input'], dimUnselected: true },
+    caption: '<strong>Patient Record</strong> enters on the left with name, nationalId, age, consent, and restricted flags.'
+  },
+  {
+    layout: 'graph-only',
+    title: 'Step 2 · Agent Builds Pipeline.lean',
+    graph: MED_GRAPH,
+    graphCfg: { scopeNodes: ['med-filter', 'med-invalid'], scopeEdges: ['med-e-in-filter', 'med-e-filter-invalid'], dimUnselected: true },
+    caption: 'If <strong>age = 0</strong>, route it to the <strong>Invalid Audit Log</strong> — never silently drop.'
+  },
+  {
+    layout: 'graph-only',
+    title: 'Step 2 · Agent Builds Pipeline.lean',
+    graph: MED_GRAPH,
+    graphCfg: { scopeNodes: ['med-router', 'med-vault'], scopeEdges: ['med-e-filter-router', 'med-e-router-vault'], dimUnselected: true },
+    caption: 'If <strong>unconsented or restricted</strong>, send straight to the <strong>Private Hospital Vault</strong>.'
+  },
+  {
+    layout: 'graph-only',
+    title: 'Step 2 · Agent Builds Pipeline.lean',
+    graph: MED_GRAPH,
+    graphCfg: { scopeNodes: ['med-anon', 'med-public'], scopeEdges: ['med-e-router-anon', 'med-e-anon-public'], dimUnselected: true },
+    caption: '<strong>PII Anonymizer</strong> strips name &amp; ID before emitting to the <strong>Public Research Feed</strong>.'
+  },
+
+  // 13, 14, 15: Scene 6 — Step 2b: Agent Proves the Locked Theorem in Proofs.lean
+  {
+    layout: 'proof-split',
+    title: 'Agent Proof · Step 1 — Collapse to One Trace Map',
+    graph: MED_GRAPH,
+    graphCfg: { scopeNodes: ['med-input', 'med-public'], scopeEdges: ['med-e-in-filter'], scopeBadge: '● PROVING', dimUnselected: true },
+    snippetTag: 'Proofs.lean  (Agent-Written)',
+    snippetKind: '',
+    snippet: 'rw [medicalPipeline_trace] at h\n-- ∃ r ∈ xs,\n--   fusedStep r = .publicResearch anon',
+    note: 'A fusion lemma ties every public output back to an original input <strong>r</strong>.'
+  },
+  {
+    layout: 'proof-split',
+    title: 'Agent Proof · Step 2 — Rule Out Leak Paths',
+    graph: MED_GRAPH,
+    graphCfg: {
+      scopeNodes: ['med-filter', 'med-router'],
+      excludedNodes: ['med-invalid', 'med-vault'],
+      scopeEdges: ['med-e-filter-router', 'med-e-router-anon'],
+      excludedEdges: ['med-e-filter-invalid', 'med-e-router-vault'],
+      scopeBadge: '● PROVING',
+      dimUnselected: true
+    },
+    snippetTag: 'Proofs.lean  (Agent-Written)',
+    snippetKind: '',
+    snippet: 'age = 0     ⇒ .invalidAudit ≠ .public\nunconsented ⇒ .hospitalVault ≠ .public\nrestricted  ⇒ .hospitalVault ≠ .public',
+    note: 'Both leak paths collapse by contradiction.'
+  },
+  {
+    layout: 'proof-split',
+    title: 'Agent Proof · Step 3 — Verified by Lean',
+    graph: MED_GRAPH,
+    graphCfg: {
+      dischargedNodes: ['med-input', 'med-filter', 'med-router', 'med-anon', 'med-public'],
+      excludedNodes: ['med-invalid', 'med-vault'],
+      dischargedEdges: ['med-e-in-filter', 'med-e-filter-router', 'med-e-router-anon', 'med-e-anon-public'],
+      excludedEdges: ['med-e-filter-invalid', 'med-e-router-vault'],
+      dimUnselected: true
+    },
+    snippetTag: 'CheckSpecs.lean  (0 sorries · standard axioms)',
+    snippetKind: 'jade',
+    snippet: '0 < r.age              ✓\nr.consented = true     ✓\nr.restricted = false   ✓\nanon = anonymize r     ✓\n-- 0 goals remaining',
+    note: '<strong>Verified for every possible input stream.</strong>'
+  },
+
+  // 16, 17: Scene 7 — When an Agent Refactor Breaks Consent Router
+  {
+    layout: 'proof-split',
+    title: 'When an Agent Refactor Breaks a Rule',
+    graph: MED_GRAPH,
+    graphCfg: {
+      bugNodes: ['med-router', 'med-public'],
+      bugEdges: ['med-e-router-anon', 'med-e-anon-public'],
+      subOverrides: { 'med-router': ROUTER_BUG_SUB },
+      badgeOverrides: { 'med-router': '✗ DROPPED !restricted', 'med-public': '✗ RESTRICTED LEAK' },
+      dimUnselected: true
+    },
+    hideSnippet: true,
+    note: 'Suppose an agent refactors <strong>Consent Router</strong> and accidentally drops <strong>!r.restricted</strong>.'
+  },
+  {
+    layout: 'proof-split',
+    title: 'When an Agent Refactor Breaks a Rule',
+    graph: MED_GRAPH,
+    graphCfg: {
+      bugNodes: ['med-router', 'med-public'],
+      bugEdges: ['med-e-router-anon', 'med-e-anon-public'],
+      subOverrides: { 'med-router': ROUTER_BUG_SUB },
+      badgeOverrides: { 'med-router': '✗ DROPPED !restricted', 'med-public': '✗ RESTRICTED LEAK' },
+      dimUnselected: true
+    },
+    snippetTag: 'lake build Integration.Examples.CheckSpecs',
+    snippetKind: 'vm',
+    snippet: 'error: Proofs.lean:69\n  unsolved goal:\n    ⊢ r.restricted = false',
+    note: 'Spec.lean is locked. Lean kills the build immediately — <strong>before it ever leaves CI.</strong>'
+  },
+
+  // 18, 19: Scene 8 — Complex Async Pipeline + Production Rust
+  { layout: 'finale', title: 'Complex Pipelines · Compiled to Rust', showDeploy: false },
+  { layout: 'finale', title: 'Complex Pipelines · Compiled to Rust', showDeploy: true }
+];
+
+function renderBeat(idx) {
+  const sl = BEATS[idx];
+  let bodyHtml = '';
+
+  if (sl.layout === 'hook') {
+    bodyHtml = `<div class="hook-wrap"><img class="hook-art" src="assets/ai_complexity.jpg" alt="" /><div class="hook-caption">${sl.caption}</div></div>`;
+  } else if (sl.layout === 'three-ways') {
+    const cards = WAYS.map((w, i) => {
+      const vis = i >= sl.revealCount ? 'hidden-step' : (i < sl.revealCount - 1 ? 'dim-step' : '');
+      return `<div class="way-card ${w.cls} ${vis}">
+        <div>
+          <div class="way-num">${w.idx}</div>
+          <h2>${w.title}</h2>
+          <p class="way-sub">${w.sub}</p>
+          <pre class="way-box">${w.code}</pre>
+        </div>
+        <p class="way-verdict">${w.verdict}</p>
+      </div>`;
+    }).join('');
+    bodyHtml = `<div class="ways-grid">${cards}</div>`;
+  } else if (sl.layout === 'intro') {
+    const slots = [0, 1, 2].map(i => {
+      const cls = i >= sl.revealCount ? 'hidden-step' : (i < sl.revealCount - 1 ? 'dim-step' : '');
+      return `<div class="art-slot slot-${i} ${cls}"><img src="assets/intro_workflow.jpg" alt="" /></div>`;
+    }).join('');
+    const cols = WORKFLOW_STEPS.map(([n, t, f, d], i) => {
+      const cls = i >= sl.revealCount ? 'hidden-step' : (i < sl.revealCount - 1 ? 'dim-step' : '');
+      return `<div class="intro-step ${cls}"><div class="step-idx">${n}</div><h2>${t}</h2><div class="step-file">${f}</div><p>${d}</p></div>`;
+    }).join('');
+    bodyHtml = `<div class="intro-wrap"><div class="intro-art-row">${slots}</div><div class="intro-steps">${cols}</div></div>`;
+  } else if (sl.layout === 'objective') {
+    bodyHtml = `<div class="graph-only">${renderObjectiveSvg(false)}<div class="whisper-caption">${sl.caption}</div></div>`;
+  } else if (sl.layout === 'objective-spec') {
+    const tagHtml = sl.snippetTag ? `<div class="snippet-tag ${sl.snippetKind || ''}">${sl.snippetTag}</div>` : '';
+    const snipHtml = `<div class="snippet ${sl.snippetKind}"><pre>${sl.snippet}</pre></div>`;
+    bodyHtml = `<div class="proof-split">
+      <div class="proof-graph-col">${renderObjectiveSvg(true)}</div>
+      <div class="proof-side-col">${tagHtml}${snipHtml}<p class="side-note">${sl.note}</p></div>
+    </div>`;
+  } else if (sl.layout === 'graph-only') {
+    bodyHtml = `<div class="graph-only">${renderGraph(sl.graph, sl.graphCfg)}<div class="whisper-caption">${sl.caption}</div></div>`;
+  } else if (sl.layout === 'proof-split') {
+    const tagHtml = sl.snippetTag && !sl.hideSnippet ? `<div class="snippet-tag ${sl.snippetKind || ''}">${sl.snippetTag}</div>` : '';
+    const snipHtml = sl.hideSnippet ? '' : `<div class="snippet ${sl.snippetKind}"><pre>${sl.snippet}</pre></div>`;
+    bodyHtml = `<div class="proof-split">
+      <div class="proof-graph-col">${renderGraph(sl.graph, sl.graphCfg)}</div>
+      <div class="proof-side-col">${tagHtml}${snipHtml}<p class="side-note">${sl.note}</p></div>
+    </div>`;
+  } else if (sl.layout === 'finale') {
+    const allOrderNodes = ORDER_GRAPH.nodes.map(n => n.id);
+    const allOrderEdges = ORDER_GRAPH.edges.map(e => e.id);
+    const deployCls = sl.showDeploy ? '' : 'hidden-step';
+    bodyHtml = `<div class="finale-split">
+      <div class="finale-graph">${renderGraph(ORDER_GRAPH, { dischargedNodes: allOrderNodes, dischargedEdges: allOrderEdges, hideProvedBadges: true })}</div>
+      <div class="finale-right">
+        <ul class="theorem-list">
+          <li><span class="chk">✓</span>No restricted or invalid orders reach clients</li>
+          <li><span class="chk">✓</span>No duplicate client receipts under replay or reordering</li>
+          <li><span class="chk">✓</span>Zero order loss — strict weight conservation</li>
+          <li><span class="chk">✓</span>Mandatory compliance escalation</li>
+        </ul>
+        <div class="deploy-box ${deployCls}">
+          <img class="deploy-art" src="assets/rust_deploy.jpg" alt="Lean to Rust production deployment" />
+          <div class="deploy-caption">Lean 4 Core → C FFI → Native Rust Binary</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('frame').innerHTML = `
+    <div class="topbar"><h1 class="slide-title">${sl.title}</h1></div>
+    <div class="body">${bodyHtml}</div>`;
+}
+
+const p = new URLSearchParams(window.location.search);
+const beat = Math.max(0, Math.min(BEATS.length - 1, parseInt(p.get('beat') || '0', 10) || 0));
+renderBeat(beat);
+</script>
+</body>
+</html>

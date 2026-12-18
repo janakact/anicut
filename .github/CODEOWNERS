@@ -1,0 +1,6 @@
+# Human-locked formal specifications and CI verification gate.
+# AI agents may edit Pipeline.lean and Proofs.lean freely,
+# but any change to frozen theorem contracts requires explicit human review.
+/Integration/Examples/*/Spec.lean @maintainers
+/Integration/Examples/CheckSpecs.lean @maintainers
+/scripts/verify_specs.sh @maintainers

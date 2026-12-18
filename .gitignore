@@ -1,0 +1,19 @@
+# Lean 4 build artifacts
+.lake/
+
+# Rust build artifacts
+runtime/target/
+
+# Python caches & temporary builds
+**/__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# Large rendered video artifacts (reproducible via video/render_video.py)
+docs/*.mp4
+
+# OS / editor noise
+.DS_Store
+*.swp
+*~

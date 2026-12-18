@@ -1,0 +1,7 @@
+[package]
+name = "integration-runtime"
+version = "0.1.0"
+edition = "2021"
+description = "Rust runtime driving the formally verified Lean 4 Enterprise Integration Patterns core via C FFI"
+
+[dependencies]
