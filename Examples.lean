@@ -1,0 +1,8 @@
+import Examples.MedicalPipeline
+import Examples.MedicalPipeline.Manifest
+import Examples.WidgetGadgetOrder
+import Examples.WidgetGadgetOrder.Manifest
+import Examples.OrderGateway
+import Examples.OrderGateway.Manifest
+import Examples.Registry
+import Examples.CheckSpecs

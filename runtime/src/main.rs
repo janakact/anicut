@@ -1,142 +1,52 @@
-use integration_runtime::ffi::{GatewayOutput, OrderRequest, RiskTier, VerifiedOrderGateway};
-use std::collections::HashSet;
+use integration_runtime::ffi::{
+    extract_manifest_port_ids, extract_routed_outputs, get_manifest_json, list_pipelines_json,
+    parse_string_field, GenericVerifiedPipeline,
+};
+use std::time::Instant;
+
+fn run_compiled_demo(pipeline_id: &str) {
+    let manifest = get_manifest_json(pipeline_id);
+    let title = parse_string_field(&manifest, "title").unwrap_or_else(|_| pipeline_id.into());
+    let ports = extract_manifest_port_ids(&manifest);
+    let scenario = parse_string_field(&manifest, "sampleScenario").unwrap_or_default();
+
+    println!("=== {title} (`{pipeline_id}`) ===");
+    println!("  Compiled egress ports: {ports:?}");
+
+    let mut lp = GenericVerifiedPipeline::new(pipeline_id);
+    let mut total_out = 0usize;
+    let t0 = Instant::now();
+    for raw in scenario.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        let resp = if raw.starts_with('{') {
+            lp.step_json(raw)
+        } else if let Some(rest) = raw.strip_prefix("deliver ") {
+            lp.deliver(rest.trim().parse().unwrap_or(0))
+        } else if raw == "drain" {
+            lp.drain()
+        } else if let Some(rest) = raw.strip_prefix("weight ") {
+            let tid = rest.trim().parse().unwrap_or(0);
+            println!("  [weight({tid})] = {}", lp.weight(tid));
+            continue;
+        } else {
+            continue;
+        };
+        for (port, obj) in extract_routed_outputs(&resp) {
+            total_out += 1;
+            println!("  -> [{port:<16}] {obj}");
+        }
+    }
+    println!(
+        "  Completed in {:.2} ms ({total_out} routed outputs, remaining inflight={})\n",
+        t0.elapsed().as_secs_f64() * 1000.0,
+        lp.inflight()
+    );
+}
 
 fn main() {
-    println!("=== Rust Runtime Driving Formally Verified Lean 4 Order & Payment Gateway ===\n");
-
-    let mut gw = VerifiedOrderGateway::new();
-    let mut all_outputs: Vec<GatewayOutput> = Vec::new();
-
-    let orders = vec![
-        OrderRequest {
-            order_id: 101,
-            customer_id: "alice".into(),
-            item: "laptop".into(),
-            amount_cents: 120_000,
-            risk: RiskTier::Standard,
-        },
-        OrderRequest {
-            order_id: 102,
-            customer_id: "mallory".into(),
-            item: "gold-bar".into(),
-            amount_cents: 900_000,
-            risk: RiskTier::Sanctioned,
-        },
-        OrderRequest {
-            order_id: 103,
-            customer_id: "qa-bot".into(),
-            item: "probe".into(),
-            amount_cents: 100,
-            risk: RiskTier::InternalTest,
-        },
-        OrderRequest {
-            order_id: 104,
-            customer_id: "bob".into(),
-            item: "zero-price-bug".into(),
-            amount_cents: 0,
-            risk: RiskTier::Standard,
-        },
-        OrderRequest {
-            order_id: 105,
-            customer_id: "carol".into(),
-            item: "keyboard".into(),
-            amount_cents: 15_000,
-            risk: RiskTier::Standard,
-        },
-    ];
-
-    println!("--- Step 1: Submitting 5 mixed orders into verified Lean core ---");
-    for req in &orders {
-        let outs = gw.submit_order(req);
-        for o in &outs {
-            println!("  [immediate] {o:?}");
-        }
-        all_outputs.extend(outs);
-    }
-    println!(
-        "  In-flight internal messages queued in Scatter-Gather: {}\n",
-        gw.inflight_count()
-    );
-
-    println!("--- Step 2: Delivering in-flight messages out-of-order (105 finishes before 101) ---");
-    let reordered_schedule = [3u64, 2, 3, 2, 1, 0, 1, 0];
-    for (step_idx, buf_idx) in reordered_schedule.iter().enumerate() {
-        let outs = gw.deliver(*buf_idx);
-        for o in &outs {
-            println!("  [deliver step {step_idx}, idx {buf_idx}] {o:?}");
-        }
-        all_outputs.extend(outs);
-
-        // Verify formal conservation invariant at EVERY intermediate step for Order 101!
-        let state_w = gw.state_weight(101);
-        let out_w: u64 = all_outputs.iter().map(|o| o.weight_for(101)).sum();
-        assert_eq!(
-            2,
-            state_w + out_w,
-            "Conservation violated for order 101 at step {step_idx}"
-        );
-    }
-    assert_eq!(gw.inflight_count(), 0);
-
-    // Runtime verification matching our Lean theorems:
-    let client_ids: Vec<u64> = all_outputs
-        .iter()
-        .filter_map(|o| match o {
-            GatewayOutput::ClientReceipt(r) => Some(r.order_id),
-            _ => None,
-        })
-        .collect();
-    println!("\n--- Step 3: Checking verified invariants at runtime ---");
-    println!("  ClientReceipt orderIds: {client_ids:?}");
-    assert_eq!(client_ids, vec![105, 101]);
-    assert!(!client_ids.contains(&102), "Sanctioned order leaked to client!");
-    assert!(!client_ids.contains(&103), "Internal test order leaked to client!");
-    assert!(!client_ids.contains(&104), "Invalid order leaked to client!");
-
-    let unique_ids: HashSet<u64> = client_ids.iter().copied().collect();
-    assert_eq!(unique_ids.len(), client_ids.len(), "Duplicate client receipt!");
-
-    for req in &orders {
-        let in_w = 2u64;
-        let st_w = gw.state_weight(req.order_id);
-        let out_w: u64 = all_outputs.iter().map(|o| o.weight_for(req.order_id)).sum();
-        assert_eq!(in_w, st_w + out_w);
-        println!(
-            "  Order {:3} conservation: input={in_w}, state={st_w}, output={out_w} (OK)",
-            req.order_id
-        );
-    }
-
-    println!("\n--- Step 4: Duplicate Replay Test (same orderId=201 submitted twice) ---");
-    let dup_order = OrderRequest {
-        order_id: 201,
-        customer_id: "dave".into(),
-        item: "monitor".into(),
-        amount_cents: 45_000,
-        risk: RiskTier::Standard,
-    };
-    let mut dup_outputs = Vec::new();
-    dup_outputs.extend(gw.submit_order(&dup_order));
-    dup_outputs.extend(gw.submit_order(&dup_order));
-    dup_outputs.extend(gw.drain_fifo());
-    for o in &dup_outputs {
-        println!("  [replay] {o:?}");
-    }
-    let receipt_count = dup_outputs
-        .iter()
-        .filter(|o| matches!(o, GatewayOutput::ClientReceipt(r) if r.order_id == 201))
-        .count();
-    let audit_count = dup_outputs
-        .iter()
-        .filter(|o| matches!(o, GatewayOutput::DuplicateAudit { order_id: 201 }))
-        .count();
-    assert_eq!(receipt_count, 1, "Order 201 must complete at most once!");
-    assert_eq!(audit_count, 2, "Duplicate replies must be audited, never lost!");
-    let replay_out_w: u64 = dup_outputs.iter().map(|o| o.weight_for(201)).sum();
-    assert_eq!(4, gw.state_weight(201) + replay_out_w);
-    println!(
-        "  Order 201 replay verified: receipts={receipt_count}, duplicateAudits={audit_count}, totalWeight={replay_out_w}/4 (OK)"
-    );
+    println!("Registered compiled Lean 4 pipelines:\n  {}\n", list_pipelines_json());
+    run_compiled_demo("medical-pipeline");
+    run_compiled_demo("widget-gadget");
+    run_compiled_demo("order-gateway");
 }
 
 #[cfg(test)]
@@ -144,78 +54,71 @@ mod tests {
     use super::*;
 
     #[test]
-    fn restricted_and_invalid_orders_never_produce_client_receipt() {
-        let mut gw = VerifiedOrderGateway::new();
-        let bad_orders = vec![
-            OrderRequest {
-                order_id: 1,
-                customer_id: "u1".into(),
-                item: "x".into(),
-                amount_cents: 500,
-                risk: RiskTier::HighRisk,
-            },
-            OrderRequest {
-                order_id: 2,
-                customer_id: "u2".into(),
-                item: "y".into(),
-                amount_cents: 500,
-                risk: RiskTier::Sanctioned,
-            },
-            OrderRequest {
-                order_id: 3,
-                customer_id: "u3".into(),
-                item: "z".into(),
-                amount_cents: 500,
-                risk: RiskTier::InternalTest,
-            },
-            OrderRequest {
-                order_id: 4,
-                customer_id: "u4".into(),
-                item: "w".into(),
-                amount_cents: 0,
-                risk: RiskTier::Standard,
-            },
+    fn medical_pipeline_never_leaks_unconsented_or_restricted() {
+        let mut lp = GenericVerifiedPipeline::new("medical-pipeline");
+        let cases = [
+            (r#"{"recordId":1,"patientName":"Alice","nationalId":"N1","age":30,"diagnosisCode":"J45","consented":true,"restricted":false}"#, "publicResearch"),
+            (r#"{"recordId":2,"patientName":"Bob","nationalId":"N2","age":45,"diagnosisCode":"E11","consented":false,"restricted":false}"#, "hospitalVault"),
+            (r#"{"recordId":3,"patientName":"Carol","nationalId":"N3","age":40,"diagnosisCode":"F32","consented":true,"restricted":true}"#, "hospitalVault"),
+            (r#"{"recordId":4,"patientName":"Dave","nationalId":"N4","age":0,"diagnosisCode":"R51","consented":true,"restricted":false}"#, "invalidAudit"),
         ];
-        let mut outs = Vec::new();
-        for o in &bad_orders {
-            outs.extend(gw.submit_order(o));
+        for (input, expected_port) in cases {
+            let resp = lp.step_json(input);
+            let outs = extract_routed_outputs(&resp);
+            assert_eq!(outs.len(), 1);
+            assert_eq!(outs[0].0, expected_port);
+            if expected_port == "publicResearch" {
+                assert!(!outs[0].1.contains("Alice"));
+                assert!(!outs[0].1.contains("N1"));
+            }
         }
-        outs.extend(gw.drain_fifo());
-        assert!(
-            !outs
-                .iter()
-                .any(|o| matches!(o, GatewayOutput::ClientReceipt(_))),
-            "Restricted/invalid order unexpectedly produced a ClientReceipt: {outs:?}"
-        );
-        assert_eq!(outs.len(), 4);
     }
 
     #[test]
-    fn duplicate_order_produces_single_receipt_and_conserves_weight() {
-        let mut gw = VerifiedOrderGateway::new();
-        let req = OrderRequest {
-            order_id: 77,
-            customer_id: "alice".into(),
-            item: "mouse".into(),
-            amount_cents: 5_000,
-            risk: RiskTier::Standard,
-        };
-        let mut outs = Vec::new();
-        outs.extend(gw.submit_order(&req));
-        outs.extend(gw.submit_order(&req));
-        outs.extend(gw.drain_fifo());
+    fn widget_gadget_isolates_correlations_and_prevents_duplicates() {
+        let mut lp = GenericVerifiedPipeline::new("widget-gadget");
+        let r1 = lp.step_json(r#"{"orderId":10,"sku":"W1","kind":"widget","qty":2}"#);
+        assert!(extract_routed_outputs(&r1).is_empty());
+        assert_eq!(lp.weight(10), 1);
 
-        let receipts = outs
-            .iter()
-            .filter(|o| matches!(o, GatewayOutput::ClientReceipt(r) if r.order_id == 77))
-            .count();
-        let audits = outs
-            .iter()
-            .filter(|o| matches!(o, GatewayOutput::DuplicateAudit { order_id: 77 }))
-            .count();
+        let r2 = lp.step_json(r#"{"orderId":10,"sku":"G1","kind":"gadget","qty":1}"#);
+        let outs2 = extract_routed_outputs(&r2);
+        assert_eq!(outs2.len(), 1);
+        assert_eq!(outs2[0].0, "completed");
+        assert_eq!(lp.weight(10), 0);
+
+        let r3 = lp.step_json(r#"{"orderId":10,"sku":"W-DUP","kind":"widget","qty":1}"#);
+        let outs3 = extract_routed_outputs(&r3);
+        assert_eq!(outs3.len(), 1);
+        assert_eq!(outs3[0].0, "lateDuplicate");
+    }
+
+    #[test]
+    fn order_gateway_blocks_restricted_and_deduplicates_replays() {
+        let mut lp = GenericVerifiedPipeline::new("order-gateway");
+
+        // Restricted & invalid orders never produce clientReceipt
+        for bad in [
+            r#"{"orderId":1,"customerId":"u1","item":"x","amountCents":500,"risk":"highRisk"}"#,
+            r#"{"orderId":2,"customerId":"u2","item":"y","amountCents":500,"risk":"sanctioned"}"#,
+            r#"{"orderId":3,"customerId":"u3","item":"z","amountCents":500,"risk":"internalTest"}"#,
+            r#"{"orderId":4,"customerId":"u4","item":"w","amountCents":0,"risk":"standard"}"#,
+        ] {
+            let outs = extract_routed_outputs(&lp.step_json(bad));
+            assert_eq!(outs.len(), 1);
+            assert_ne!(outs[0].0, "clientReceipt");
+        }
+
+        // Duplicate replay of order 77 yields exactly 1 clientReceipt and 2 duplicateAudit
+        let req = r#"{"orderId":77,"customerId":"alice","item":"mouse","amountCents":5000,"risk":"standard"}"#;
+        lp.step_json(req);
+        lp.step_json(req);
+        let drained = extract_routed_outputs(&lp.drain());
+        let receipts = drained.iter().filter(|(p, _)| p == "clientReceipt").count();
+        let audits = drained.iter().filter(|(p, _)| p == "duplicateAudit").count();
         assert_eq!(receipts, 1);
         assert_eq!(audits, 2);
-        let out_w: u64 = outs.iter().map(|o| o.weight_for(77)).sum();
-        assert_eq!(4, gw.state_weight(77) + out_w);
+        assert_eq!(lp.inflight(), 0);
+        assert_eq!(lp.weight(77), 0);
     }
 }

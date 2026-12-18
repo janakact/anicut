@@ -10,10 +10,7 @@ import Integration.Patterns.Router
 import Integration.Patterns.Splitter
 import Integration.Patterns.Aggregator
 import Integration.Patterns.ScatterGather
-import Integration.Examples.OrderGateway
-import Integration.Examples.MedicalPipeline
-import Integration.Examples.WidgetGadgetOrder
-import Integration.Examples.MedicalPipeline.Manifest
-import Integration.Examples.OrderGateway.Manifest
-import Integration.FFI.OrderGatewayFFI
-import Integration.FFI.GenericPipelineFFI
+import Integration.Compile.Manifest
+import Integration.Compile.Reflect
+import Integration.Compile.GenericFFI
+import Integration.Tools.HtmlTemplate

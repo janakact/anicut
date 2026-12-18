@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Verified Lean 4 + Rust Gateway — Live Multi-Port Simulator</title>
+<title>Verified Lean 4 Pipeline Simulator</title>
 <style>
   :root {
     --paper: #f4efe3;
@@ -19,30 +19,21 @@
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
+    margin: 0; background: var(--paper); color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     line-height: 1.45;
   }
   header {
-    padding: 20px 32px 16px;
-    border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    flex-wrap: wrap;
+    padding: 18px 30px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   }
-  header h1 {
-    margin: 0;
-    font-family: 'Noto Serif', Georgia, serif;
-    font-size: 26px; font-weight: 700; letter-spacing: -0.01em;
+  .hdr-title h1 {
+    margin: 0; font-family: 'Noto Serif', Georgia, serif; font-size: 25px; font-weight: 700;
   }
-  .conn-strip {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    font-family: ui-monospace, monospace; font-size: 12.5px;
-  }
+  .hdr-title p { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-soft); max-width: 780px; }
+  .conn-strip { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; font-family: ui-monospace, monospace; font-size: 12px; }
   .pill {
-    padding: 5px 11px; border-radius: 999px;
-    background: var(--card); border: 1px solid var(--border);
+    padding: 5px 11px; border-radius: 999px; background: var(--card); border: 1px solid var(--border);
     display: inline-flex; align-items: center; gap: 7px; color: var(--ink-soft);
   }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ochre); }
@@ -50,86 +41,66 @@
   .dot.err { background: var(--vermilion); }
 
   .layout {
-    max-width: 1580px; margin: 0 auto;
-    padding: 20px 28px 36px;
-    display: grid;
-    grid-template-columns: 375px 1fr;
-    gap: 20px;
-    align-items: start;
+    max-width: 1600px; margin: 0 auto; padding: 18px 26px 40px;
+    display: grid; grid-template-columns: 385px minmax(0, 1fr); gap: 20px; align-items: start;
   }
   @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } }
-
-  .panel {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px 20px;
-  }
+  .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
   .panel h2 {
-    margin: 0 0 12px;
-    font-family: 'Noto Serif', Georgia, serif;
-    font-size: 17px; font-weight: 700; color: var(--ink);
-    display: flex; align-items: center; justify-content: space-between;
+    margin: 0 0 11px; font-family: 'Noto Serif', Georgia, serif; font-size: 16.5px; font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .muted-mono { font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--ink-soft); font-weight: 600; }
 
-  /* Form controls */
   .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .field.full { grid-column: 1 / -1; }
   label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
-  input, select, textarea {
-    width: 100%; min-width: 0;
-    font-family: ui-monospace, monospace; font-size: 13px;
-    padding: 8px 10px; border-radius: 7px;
-    border: 1px solid var(--border); background: #fffdf7; color: var(--ink);
+  .check-row {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border-radius: 7px; border: 1px solid var(--border); background: #fffdf7;
+    font-family: ui-monospace, monospace; font-size: 13px; cursor: pointer;
   }
-  textarea { resize: vertical; min-height: 128px; line-height: 1.45; }
-  input:focus, select:focus, textarea:focus { outline: 2px solid rgba(36, 87, 124, 0.35); border-color: var(--azurite); }
+  .check-row input { width: auto; margin: 0; }
+  input, select, textarea {
+    width: 100%; min-width: 0; font-family: ui-monospace, monospace; font-size: 12.8px;
+    padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border); background: #fffdf7; color: var(--ink);
+  }
+  textarea { resize: vertical; min-height: 125px; line-height: 1.45; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid rgba(36, 87, 124, 0.3); border-color: var(--azurite); }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 11px; }
+  .preset {
+    cursor: pointer; font-size: 11.5px; padding: 4px 9px; border-radius: 999px;
+    background: #f2ebdb; border: 1px solid var(--border); color: var(--ink-soft); font-weight: 600;
+  }
+  .preset:hover { color: var(--ink); border-color: var(--azurite); }
 
   .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   button {
-    cursor: pointer; border-radius: 7px; padding: 8px 13px;
-    font-size: 13px; font-weight: 600; border: 1px solid var(--border);
-    background: #efe8d7; color: var(--ink);
-    transition: background 0.12s, transform 0.08s;
+    cursor: pointer; border-radius: 7px; padding: 8px 13px; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--border); background: #efe8d7; color: var(--ink);
   }
   button:hover { background: #e5dcc6; }
-  button:active { transform: translateY(1px); }
   button.primary { background: var(--azurite); border-color: var(--azurite); color: #fff; }
   button.primary:hover { background: #1d4664; }
   button.jade { background: var(--jade); border-color: var(--jade); color: #fff; }
   button.jade:hover { background: #1f5441; }
   button.warn { background: #f5e2dd; border-color: #d9a79d; color: var(--vermilion); }
-  button.sm { padding: 5px 9px; font-size: 12px; }
 
-  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-  .preset {
-    font-size: 11.5px; padding: 4px 8px; border-radius: 999px;
-    background: #f2ebdb; border: 1px solid var(--border); color: var(--ink-soft);
-  }
-  .preset:hover { color: var(--ink); border-color: var(--azurite); }
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 850px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  .metric { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; }
+  .metric .k { font-size: 11px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric .v { font-family: ui-monospace, monospace; font-size: 19px; font-weight: 700; margin-top: 2px; }
+  .metric .s { font-family: ui-monospace, monospace; font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
 
-  /* Metrics bar */
-  .metrics {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
-  }
-  @media (max-width: 900px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
-  .metric {
-    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-    padding: 12px 14px;
-  }
-  .metric .k { font-size: 11.5px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
-  .metric .v { font-family: ui-monospace, monospace; font-size: 20px; font-weight: 700; margin-top: 3px; }
-  .metric .s { font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; }
-  .ok-txt { color: var(--jade); }
-  .bad-txt { color: var(--vermilion); }
-
-  /* Guohua Pipeline SVG */
-  .graph-panel { padding: 14px 18px 10px; }
-  .graph-panel svg { width: 100%; height: 320px; display: block; }
-  .node-halo { fill: transparent; stroke: transparent; stroke-width: 2; transition: all 0.25s; }
-  .node-glyph { stroke: var(--paper); stroke-width: 2; opacity: 0.9; transition: all 0.25s; }
+  /* Guohua SVG */
+  .graph-panel svg { width: 100%; height: 325px; display: block; }
+  .node-group { cursor: pointer; }
+  .node-halo { fill: transparent; stroke: transparent; stroke-width: 2; transition: all 0.22s; }
+  .node-glyph { stroke: var(--paper); stroke-width: 2; opacity: 0.92; transition: all 0.22s; }
   .node-inner { fill: var(--paper); }
   .kind-source .node-glyph { fill: #3f392f; }
   .kind-filter .node-glyph { fill: #3b5a78; }
@@ -140,141 +111,124 @@
   .kind-sink .node-glyph { fill: #5e574b; }
   .node-title { fill: var(--ink); font-family: 'Noto Serif', Georgia, serif; font-size: 14px; font-weight: 700; }
   .node-sub { fill: var(--ink-soft); font-family: ui-monospace, monospace; font-size: 11px; }
-  .edge-path { fill: none; stroke: #bfb39c; stroke-width: 2.2; stroke-linecap: round; transition: stroke 0.25s, stroke-width 0.25s; }
+  .edge-path { fill: none; stroke: #bfb39c; stroke-width: 2.2; stroke-linecap: round; transition: stroke 0.22s, stroke-width 0.22s; }
+  .edge-label { fill: #6e6555; font-size: 11.5px; font-style: italic; }
   .sg-mist { fill: rgba(36, 87, 124, 0.035); stroke: rgba(95, 88, 76, 0.28); stroke-width: 1.4; stroke-dasharray: 5 6; }
 
-  .active-jade .node-glyph { fill: var(--jade) !important; }
-  .active-jade .node-halo { fill: rgba(40, 106, 82, 0.18); stroke: var(--jade); }
-  .edge-path.active-jade { stroke: var(--jade); stroke-width: 4; }
+  .lit-jade .node-glyph { fill: var(--jade) !important; }
+  .lit-jade .node-halo { fill: rgba(40, 106, 82, 0.18); stroke: var(--jade); }
+  .edge-path.lit-jade { stroke: var(--jade); stroke-width: 4; }
+  .lit-plum .node-glyph { fill: var(--plum) !important; }
+  .lit-plum .node-halo { fill: rgba(107, 76, 122, 0.18); stroke: var(--plum); }
+  .edge-path.lit-plum { stroke: var(--plum); stroke-width: 4; }
+  .lit-ochre .node-glyph { fill: var(--ochre) !important; }
+  .lit-ochre .node-halo { fill: rgba(159, 109, 36, 0.18); stroke: var(--ochre); }
+  .edge-path.lit-ochre { stroke: var(--ochre); stroke-width: 4; }
+  .lit-azurite .node-glyph { fill: var(--azurite) !important; }
+  .lit-azurite .node-halo { fill: rgba(36, 87, 124, 0.18); stroke: var(--azurite); }
+  .edge-path.lit-azurite { stroke: var(--azurite); stroke-width: 4; }
 
-  .active-az .node-glyph { fill: var(--azurite) !important; }
-  .active-az .node-halo { fill: rgba(36, 87, 124, 0.18); stroke: var(--azurite); }
-  .edge-path.active-az { stroke: var(--azurite); stroke-width: 4; }
+  .node-desc-bar {
+    margin-top: 6px; padding: 8px 12px; border-radius: 8px;
+    background: #f2ecdc; border: 1px solid #e2d8c2;
+    font-size: 12.5px; color: var(--ink-soft);
+  }
+  .node-desc-bar strong { color: var(--ink); }
 
-  .active-ochre .node-glyph { fill: var(--ochre) !important; }
-  .active-ochre .node-halo { fill: rgba(159, 109, 36, 0.18); stroke: var(--ochre); }
-  .edge-path.active-ochre { stroke: var(--ochre); stroke-width: 4; }
-
-  .active-vm .node-glyph { fill: var(--vermilion) !important; }
-  .active-vm .node-halo { fill: rgba(178, 58, 44, 0.20); stroke: var(--vermilion); }
-  .edge-path.active-vm { stroke: var(--vermilion); stroke-width: 4; }
-
-  /* 4 Real Egress Port Feeds */
-  .ports-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-  @media (max-width: 820px) { .ports-grid { grid-template-columns: 1fr; } }
+  /* Dynamic Egress Ports Grid */
+  .ports-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
   .port-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-    padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
-    border-top: 3px solid var(--border);
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; border-top: 3px solid var(--border);
   }
-  .port-card.p-client { border-top-color: var(--jade); }
-  .port-card.p-comp   { border-top-color: var(--plum); }
-  .port-card.p-inv    { border-top-color: var(--ochre); }
-  .port-card.p-dup    { border-top-color: var(--azurite); }
-  .port-hdr {
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 13.5px; font-weight: 700;
-  }
-  .port-badge {
-    font-family: ui-monospace, monospace; font-size: 11.5px;
-    padding: 2px 8px; border-radius: 999px; background: #efe8d8; color: var(--ink-soft);
-  }
+  .port-card.acc-jade { border-top-color: var(--jade); }
+  .port-card.acc-plum { border-top-color: var(--plum); }
+  .port-card.acc-ochre { border-top-color: var(--ochre); }
+  .port-card.acc-azurite { border-top-color: var(--azurite); }
+  .port-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 700; }
+  .port-desc { font-size: 11.8px; color: var(--ink-soft); }
+  .port-badge { font-family: ui-monospace, monospace; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: #efe8d8; color: var(--ink-soft); }
   .port-feed {
-    height: 145px; overflow-y: auto;
-    font-family: ui-monospace, monospace; font-size: 11.8px;
-    background: #fffdf7; border: 1px solid #e6decb; border-radius: 7px;
-    padding: 6px 8px; display: flex; flex-direction: column; gap: 5px;
+    height: 140px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 11.5px;
+    background: #fffdf7; border: 1px solid #e6decb; border-radius: 7px; padding: 6px 8px;
+    display: flex; flex-direction: column; gap: 5px;
   }
-  .evt {
-    padding: 5px 7px; border-radius: 5px; background: #f6f1e4;
-    border-left: 3px solid var(--border); word-break: break-word;
-  }
-  .evt.p-client { border-left-color: var(--jade); }
-  .evt.p-comp   { border-left-color: var(--plum); }
-  .evt.p-inv    { border-left-color: var(--ochre); }
-  .evt.p-dup    { border-left-color: var(--azurite); }
-  .evt-meta { color: var(--ink-soft); font-size: 11px; margin-bottom: 2px; }
-  .empty-hint { color: #9c9382; font-style: italic; font-size: 12px; padding: 10px 4px; }
+  .evt { padding: 5px 7px; border-radius: 5px; background: #f6f1e4; border-left: 3px solid var(--jade); word-break: break-word; }
+  .evt.acc-plum { border-left-color: var(--plum); }
+  .evt.acc-ochre { border-left-color: var(--ochre); }
+  .evt.acc-azurite { border-left-color: var(--azurite); }
+  .evt-meta { color: var(--ink-soft); font-size: 10.8px; margin-bottom: 2px; }
+  .empty-hint { color: #9c9382; font-style: italic; font-size: 12px; padding: 8px 4px; }
 
-  /* Full Timestamped Event Log */
+  /* Kernel-Verified Theorems (100% extracted from Lean Environment) */
+  .thm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(410px, 1fr)); gap: 12px; }
+  .thm-card {
+    background: #fffdf7; border: 1px solid var(--border); border-left: 4px solid var(--jade);
+    border-radius: 9px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .thm-card.unverified { border-left-color: var(--vermilion); }
+  .thm-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .thm-title { font-family: 'Noto Serif', Georgia, serif; font-weight: 700; font-size: 14.5px; }
+  .thm-badge {
+    font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px; background: rgba(40, 106, 82, 0.12); color: var(--jade);
+  }
+  .thm-card.unverified .thm-badge { background: rgba(178, 58, 44, 0.14); color: var(--vermilion); }
+  .thm-doc { font-size: 12.5px; color: var(--ink-soft); margin: 0; }
+  .thm-stmt {
+    margin: 2px 0 0; padding: 8px 10px; border-radius: 6px; background: #f3ede0;
+    font-family: ui-monospace, monospace; font-size: 11.2px; line-height: 1.45;
+    white-space: pre-wrap; overflow-x: auto; color: var(--ink);
+  }
+  .thm-ax { font-family: ui-monospace, monospace; font-size: 11px; color: var(--ink-soft); }
+
   .log-box {
-    height: 185px; overflow-y: auto;
-    font-family: ui-monospace, monospace; font-size: 12px;
-    background: #1f1d19; color: #ece5d5;
-    border-radius: 8px; padding: 10px 12px;
+    height: 165px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 11.8px;
+    background: #1f1d19; color: #ece5d5; border-radius: 8px; padding: 9px 11px;
     display: flex; flex-direction: column; gap: 3px;
   }
   .log-send { color: #8ec5e8; }
   .log-recv { color: #89d1a9; }
   .log-warn { color: #e8b878; }
   .log-err  { color: #f08a7e; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Verified Lean 4 + Rust Gateway Simulator</h1>
-  <div class="conn-strip" id="conn-strip">
-    <span class="pill"><span class="dot" id="sse-dot"></span><span id="sse-txt">Connecting to live ports…</span></span>
-    <span class="pill" id="ports-pill">Ingress :7000 · Egress :7001–7004</span>
+  <div class="hdr-title">
+    <h1 id="hdr-title">Loading compiled Lean 4 manifest…</h1>
+    <p id="hdr-desc"></p>
+  </div>
+  <div class="conn-strip">
+    <span class="pill"><span class="dot" id="sse-dot"></span><span id="sse-txt">Connecting…</span></span>
+    <span class="pill" id="ports-pill">Ports: …</span>
+    <span class="pill" id="spec-pill">Spec: …</span>
   </div>
 </header>
 
 <div class="layout">
-  <!-- LEFT SIDEBAR: Custom Message Composer + Scheduler + Scenario Script -->
   <div class="stack">
     <div class="panel">
-      <h2>Send Custom Order <span style="font-family:monospace;font-size:12px;color:var(--ink-soft)">→ Port <span id="ing-port-lbl">7000</span></span></h2>
-      <div class="presets">
-        <button class="preset" type="button" onclick="applyPreset('standard')">+ Valid Standard</button>
-        <button class="preset" type="button" onclick="applyPreset('sanctioned')">+ Sanctioned</button>
-        <button class="preset" type="button" onclick="applyPreset('highRisk')">+ High Risk</button>
-        <button class="preset" type="button" onclick="applyPreset('internalTest')">+ Internal Test</button>
-        <button class="preset" type="button" onclick="applyPreset('zero')">+ Zero-Amount Bug</button>
-        <button class="preset" type="button" onclick="applyPreset('dup')">+ Replay Last ID</button>
-      </div>
-      <div class="form-grid">
-        <div class="field">
-          <label for="f-id">Order ID</label>
-          <input id="f-id" type="number" value="601" min="1" />
-        </div>
-        <div class="field">
-          <label for="f-amt">Amount (cents)</label>
-          <input id="f-amt" type="number" value="125000" min="0" />
-        </div>
-        <div class="field">
-          <label for="f-cust">Customer ID</label>
-          <input id="f-cust" type="text" value="alice" />
-        </div>
-        <div class="field">
-          <label for="f-item">Item</label>
-          <input id="f-item" type="text" value="thinkpad" />
-        </div>
-        <div class="field full">
-          <label for="f-risk">Risk Tier</label>
-          <select id="f-risk">
-            <option value="standard">standard (automated Scatter-Gather)</option>
-            <option value="highRisk">highRisk (must route → Compliance)</option>
-            <option value="sanctioned">sanctioned (must route → Compliance)</option>
-            <option value="internalTest">internalTest (must route → Compliance)</option>
-          </select>
-        </div>
-      </div>
+      <h2>Send <span id="input-type-lbl">Input</span> <span class="muted-mono" id="ing-port-lbl"></span></h2>
+      <div class="presets" id="presets-mount"></div>
+      <div class="form-grid" id="form-mount"></div>
       <div class="btn-row">
-        <button class="primary" type="button" onclick="sendCustomOrder()">Submit Order to Lean Core</button>
-        <button type="button" onclick="sendCustomOrder(true)">Submit &amp; Drain</button>
+        <button class="primary" type="button" onclick="submitForm(false)">Send to Lean Core</button>
+        <button id="btn-send-drain" class="hidden" type="button" onclick="submitForm(true)">Send &amp; Drain</button>
       </div>
     </div>
 
-    <div class="panel">
-      <h2>Async Scatter-Gather Controls</h2>
+    <div class="panel hidden" id="async-panel">
+      <h2>Async Scheduler Controls</h2>
       <div class="form-grid">
         <div class="field">
-          <label for="f-idx">Buffer Index (reorderable)</label>
+          <label for="f-idx">Buffer Index</label>
           <input id="f-idx" type="number" value="0" min="0" />
         </div>
         <div class="field">
-          <label for="f-wid">Check Weight for Order ID</label>
-          <input id="f-wid" type="number" value="601" min="1" />
+          <label for="f-wid">Weight Target ID</label>
+          <input id="f-wid" type="number" value="501" min="0" />
         </div>
       </div>
       <div class="btn-row">
@@ -286,39 +240,25 @@
     </div>
 
     <div class="panel">
-      <h2>Custom Scenario Runner</h2>
+      <h2>Scenario Runner <span class="muted-mono">from Lean Manifest</span></h2>
       <div class="field full">
-        <label for="f-scenario">Edit custom commands (order / deliver / drain / weight / sleep)</label>
-        <textarea id="f-scenario">order 501 alice thinkpad 180000 standard
-order 502 mallory sanctioned-tx 950000 sanctioned
-order 503 riskbot luxury-watch 750000 highRisk
-order 504 qabot smoke-test 100 internalTest
-order 505 bob zero-bug 0 standard
-order 506 carol mech-keyboard 18500 standard
-deliver 3
-deliver 2
-deliver 3
-deliver 2
-weight 501
-drain
-order 501 alice thinkpad 180000 standard
-drain</textarea>
+        <label for="f-scenario">JSON inputs (plus `deliver N` / `drain` / `weight N` for stateful pipelines)</label>
+        <textarea id="f-scenario"></textarea>
       </div>
-      <div class="btn-row" style="align-items:center">
+      <div class="btn-row">
         <button class="primary" type="button" onclick="runScenario(260)">Run Step-by-Step</button>
         <button class="jade" type="button" onclick="runScenario(0)">Run Full Speed</button>
-        <button class="warn sm" type="button" onclick="clearFeeds()">Clear Logs</button>
+        <button class="warn" type="button" onclick="clearFeeds()">Clear</button>
       </div>
     </div>
   </div>
 
-  <!-- RIGHT MAIN STAGE: Live Metrics + Animated Guohua Graph + 4 Real Egress Ports + Log -->
   <div class="stack">
     <div class="metrics">
       <div class="metric">
         <div class="k">Lean 4 FFI Core</div>
         <div class="v" id="m-lean">—</div>
-        <div class="s" id="m-lean-sub">min / avg / max</div>
+        <div class="s" id="m-lean-sub">compiled native execution</div>
       </div>
       <div class="metric">
         <div class="k">Full Round-Trip</div>
@@ -326,44 +266,28 @@ drain</textarea>
         <div class="s" id="m-rtt-sub">browser → Rust → Lean</div>
       </div>
       <div class="metric">
-        <div class="k">In-Flight Buffer</div>
-        <div class="v" id="m-inflight">0</div>
-        <div class="s">Scatter-Gather queue</div>
+        <div class="k">In-Flight / Emitted</div>
+        <div class="v" id="m-counts">0 / 0</div>
+        <div class="s" id="m-counts-sub">buffered / received</div>
       </div>
       <div class="metric">
-        <div class="k">Non-Leakage</div>
-        <div class="v ok-txt" id="m-noleak">PASS</div>
-        <div class="s" id="m-noleak-sub">0 restricted on Client</div>
-      </div>
-      <div class="metric">
-        <div class="k">No Duplicates</div>
-        <div class="v ok-txt" id="m-nodup">PASS</div>
-        <div class="s" id="m-nodup-sub">0 duplicate receipts</div>
+        <div class="k">Kernel Theorems</div>
+        <div class="v" id="m-thms" style="color:var(--jade)">—</div>
+        <div class="s" id="m-thms-sub">checked via Lean.collectAxioms</div>
       </div>
     </div>
 
     <div class="panel graph-panel">
-      <h2>Live Verified Pipeline Topology <span id="active-step-lbl" style="font-family:monospace;font-size:12.5px;color:var(--azurite);font-weight:600">Idle — ready for messages</span></h2>
+      <h2>Compiled Topology IR <span class="muted-mono" id="active-lbl">Hover any node to inspect its Lean description</span></h2>
       <div id="graph-mount"></div>
+      <div class="node-desc-bar" id="node-desc-bar">Compiled directly from Lean 4 source — zero hand-written HTML graph.</div>
     </div>
 
-    <div class="ports-grid">
-      <div class="port-card p-client">
-        <div class="port-hdr"><span>ClientReceipt <span style="font-weight:400;color:var(--ink-soft)" id="lbl-p1">(:7001)</span></span><span class="port-badge" id="cnt-clientReceipt">0</span></div>
-        <div class="port-feed" id="feed-clientReceipt"><div class="empty-hint">Listening on real TCP egress port…</div></div>
-      </div>
-      <div class="port-card p-comp">
-        <div class="port-hdr"><span>ComplianceReview <span style="font-weight:400;color:var(--ink-soft)" id="lbl-p2">(:7002)</span></span><span class="port-badge" id="cnt-complianceReview">0</span></div>
-        <div class="port-feed" id="feed-complianceReview"><div class="empty-hint">Listening on real TCP egress port…</div></div>
-      </div>
-      <div class="port-card p-inv">
-        <div class="port-hdr"><span>InvalidOrder DLQ <span style="font-weight:400;color:var(--ink-soft)" id="lbl-p3">(:7003)</span></span><span class="port-badge" id="cnt-invalidOrder">0</span></div>
-        <div class="port-feed" id="feed-invalidOrder"><div class="empty-hint">Listening on real TCP egress port…</div></div>
-      </div>
-      <div class="port-card p-dup">
-        <div class="port-hdr"><span>DuplicateAudit <span style="font-weight:400;color:var(--ink-soft)" id="lbl-p4">(:7004)</span></span><span class="port-badge" id="cnt-duplicateAudit">0</span></div>
-        <div class="port-feed" id="feed-duplicateAudit"><div class="empty-hint">Listening on real TCP egress port…</div></div>
-      </div>
+    <div class="ports-grid" id="ports-mount"></div>
+
+    <div class="panel">
+      <h2>Kernel-Verified Theorems <span class="muted-mono" id="thm-spec-lbl"></span></h2>
+      <div class="thm-grid" id="theorems-mount"></div>
     </div>
 
     <div class="panel">
@@ -374,40 +298,31 @@ drain</textarea>
 </div>
 
 <script>
-const GRAPH = {
-  w: 1120, h: 465,
-  nodes: [
-    { id: 'n-in',   kind: 'source',     x: 70,   y: 250, title: 'Order',          sub: 'Ingress :7000',    pos: 'below' },
-    { id: 'n-flt',  kind: 'filter',     x: 215,  y: 250, title: 'Filter',         sub: '0 < amount',       pos: 'below' },
-    { id: 'n-dlq',  kind: 'sink',       x: 345,  y: 84,  title: 'Invalid DLQ',    sub: 'Port 7003',        pos: 'above' },
-    { id: 'n-rtr',  kind: 'router',     x: 370,  y: 250, title: 'Router',         sub: 'risk == standard', pos: 'below' },
-    { id: 'n-cmp',  kind: 'sink',       x: 535,  y: 78,  title: 'Compliance',     sub: 'Port 7002',        pos: 'above' },
-    { id: 'n-sct',  kind: 'splitter',   x: 535,  y: 240, title: 'Scatter',        sub: 'fan-out A, B',     pos: 'above' },
-    { id: 'n-buf',  kind: 'stateful',   x: 570,  y: 358, title: 'Async Buffer',   sub: 'reorderable',      pos: 'below' },
-    { id: 'n-svcA', kind: 'translator', x: 750,  y: 174, title: 'Payment Svc',    sub: '+secretToken',     pos: 'right' },
-    { id: 'n-svcB', kind: 'translator', x: 750,  y: 268, title: 'Inventory Svc',  sub: '+warehouseBin',    pos: 'right' },
-    { id: 'n-agg',  kind: 'stateful',   x: 770,  y: 374, title: 'Aggregator',     sub: 'completed ledger', pos: 'below' },
-    { id: 'n-red',  kind: 'translator', x: 940,  y: 254, title: 'Redactor',       sub: 'strips secrets',   pos: 'right' },
-    { id: 'n-cli',  kind: 'sink',       x: 1012, y: 128, title: 'Client Receipt', sub: 'Port 7001',        pos: 'above' },
-    { id: 'n-aud',  kind: 'sink',       x: 992,  y: 382, title: 'Audit',          sub: 'Port 7004',        pos: 'below' }
-  ],
-  edges: [
-    { id: 'e1',  d: 'M 88 250 Q 145 236, 197 250' },
-    { id: 'e2',  d: 'M 222 233 Q 246 128, 328 88' },
-    { id: 'e3',  d: 'M 233 250 Q 296 264, 352 250' },
-    { id: 'e4',  d: 'M 379 233 Q 424 130, 517 84' },
-    { id: 'e5',  d: 'M 388 246 Q 455 224, 517 236' },
-    { id: 'e6',  d: 'M 538 256 Q 540 306, 562 340' },
-    { id: 'e7',  d: 'M 579 342 Q 634 218, 733 178' },
-    { id: 'e8',  d: 'M 736 184 Q 680 278, 584 348' },
-    { id: 'e9',  d: 'M 587 354 Q 659 294, 733 270' },
-    { id: 'e10', d: 'M 736 280 Q 677 336, 587 360' },
-    { id: 'e11', d: 'M 588 364 Q 673 390, 753 376' },
-    { id: 'e12', d: 'M 785 364 Q 875 330, 930 266' },
-    { id: 'e13', d: 'M 949 238 Q 992 192, 1008 146' },
-    { id: 'e14', d: 'M 788 378 Q 882 400, 974 384' }
-  ]
-};
+let MANIFEST = null;
+let PORTS = null;
+const portAccent = {};
+const portTcp = {};
+const counts = {};
+const leanUs = [];
+const rttUs = [];
+let totalRecv = 0;
+let inflight = 0;
+let t0 = performance.now();
+let flashTimer = null;
+
+function hms() {
+  const d = new Date();
+  return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+}
+function elMs() { return (performance.now() - t0).toFixed(1).padStart(7, ' '); }
+function logLine(cls, msg) {
+  const b = document.getElementById('timeline');
+  const d = document.createElement('div');
+  d.className = cls;
+  d.textContent = `[${hms()} | +${elMs()}ms] ${msg}`;
+  b.appendChild(d);
+  b.scrollTop = b.scrollHeight;
+}
 
 function glyph(kind, x, y) {
   switch (kind) {
@@ -421,226 +336,235 @@ function glyph(kind, x, y) {
   }
 }
 
-function buildGraph() {
-  let s = `<svg viewBox="0 0 ${GRAPH.w} ${GRAPH.h}" xmlns="http://www.w3.org/2000/svg"><defs>
+function edgeCurve(src, dst, off) {
+  const dx = dst.x - src.x, dy = dst.y - src.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;
+  const sx = src.x + ux * 18, sy = src.y + uy * 18;
+  const ex = dst.x - ux * 19, ey = dst.y - uy * 19;
+  const mx = (sx + ex) / 2 - uy * off;
+  const my = (sy + ey) / 2 + ux * off;
+  const lx = 0.25 * sx + 0.5 * mx + 0.25 * ex;
+  const ly = 0.25 * sy + 0.5 * my + 0.25 * ey - 8;
+  return { d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`, lx, ly };
+}
+
+function renderTopology(topo) {
+  const byId = Object.fromEntries(topo.nodes.map(n => [n.id, n]));
+  let s = `<svg viewBox="0 0 ${topo.width} ${topo.height}" xmlns="http://www.w3.org/2000/svg"><defs>
     <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#9f937c"/></marker>
   </defs>`;
-  s += `<rect class="sg-mist" x="488" y="108" width="400" height="338" rx="44"/>`;
-  s += `<text x="512" y="132" fill="#746b5c" font-size="12.5" font-style="italic" font-family="Georgia, serif">Async Scatter-Gather</text>`;
-  for (const e of GRAPH.edges) s += `<path id="${e.id}" class="edge-path" d="${e.d}" marker-end="url(#arr)"/>`;
-  for (const n of GRAPH.nodes) {
-    let tx = n.x, ty = n.y + 38, sy = n.y + 53, anchor = 'middle';
-    if (n.pos === 'above') { ty = n.y - 40; sy = n.y - 24; }
-    else if (n.pos === 'right') { tx = n.x + 22; ty = n.y - 3; sy = n.y + 12; anchor = 'start'; }
-    s += `<g id="${n.id}" class="kind-${n.kind}">${glyph(n.kind, n.x, n.y)}
+  for (const g of (topo.groups || [])) {
+    s += `<rect class="sg-mist" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="42"/>`;
+    s += `<text x="${g.x+22}" y="${g.y+23}" fill="#746b5c" font-size="12.5" font-style="italic" font-family="Georgia, serif">${g.label}</text>`;
+  }
+  for (const e of topo.edges) {
+    const a = byId[e.src], b = byId[e.dst];
+    if (!a || !b) continue;
+    const c = edgeCurve(a, b, e.curveOffset || 0);
+    s += `<path id="edge-${e.id}" class="edge-path" d="${c.d}" marker-end="url(#arr)"/>`;
+    if (e.label) s += `<text class="edge-label" x="${c.lx.toFixed(1)}" y="${c.ly.toFixed(1)}" text-anchor="middle">${e.label}</text>`;
+  }
+  for (const n of topo.nodes) {
+    let tx = n.x, ty = n.y + 37, sy = n.y + 52, anchor = 'middle';
+    if (n.labelPos === 'above') { ty = n.y - 39; sy = n.y - 24; }
+    else if (n.labelPos === 'right') { tx = n.x + 22; ty = n.y - 3; sy = n.y + 12; anchor = 'start'; }
+    const sub = n.portId && portTcp[n.portId] ? `Port ${portTcp[n.portId]}` : n.subtitle;
+    s += `<g id="node-${n.id}" class="node-group kind-${n.kind}" data-nid="${n.id}">${glyph(n.kind, n.x, n.y)}
       <text class="node-title" x="${tx}" y="${ty}" text-anchor="${anchor}">${n.title}</text>
-      <text class="node-sub" id="${n.id}-sub" x="${tx}" y="${sy}" text-anchor="${anchor}">${n.sub}</text>
+      <text class="node-sub" x="${tx}" y="${sy}" text-anchor="${anchor}">${sub}</text>
     </g>`;
   }
   s += `</svg>`;
-  document.getElementById('graph-mount').innerHTML = s;
+  const mount = document.getElementById('graph-mount');
+  mount.innerHTML = s;
+  mount.querySelectorAll('.node-group').forEach(el => {
+    const n = byId[el.dataset.nid];
+    el.addEventListener('mouseenter', () => {
+      document.getElementById('node-desc-bar').innerHTML = `<strong>${n.title}</strong> (${n.kind}) — ${n.description}`;
+    });
+  });
 }
 
-let flashTimer = null;
-function highlightPath(nodes, edges, cls, label) {
-  document.querySelectorAll('#graph-mount .active-jade, #graph-mount .active-az, #graph-mount .active-ochre, #graph-mount .active-vm')
-    .forEach(el => el.classList.remove('active-jade', 'active-az', 'active-ochre', 'active-vm'));
-  nodes.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add(cls); });
-  edges.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add(cls); });
-  document.getElementById('active-step-lbl').textContent = label;
+function flashPath(nodes, edges, accent, label) {
+  const cls = 'lit-' + (accent || 'jade');
+  document.querySelectorAll('#graph-mount .lit-jade, #graph-mount .lit-plum, #graph-mount .lit-ochre, #graph-mount .lit-azurite')
+    .forEach(el => el.classList.remove('lit-jade', 'lit-plum', 'lit-ochre', 'lit-azurite'));
+  (nodes || []).forEach(id => { const el = document.getElementById('node-' + id); if (el) el.classList.add(cls); });
+  (edges || []).forEach(id => { const el = document.getElementById('edge-' + id); if (el) el.classList.add(cls); });
+  document.getElementById('active-lbl').textContent = label;
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => {
-    document.querySelectorAll('#graph-mount .active-jade, #graph-mount .active-az, #graph-mount .active-ochre, #graph-mount .active-vm')
-      .forEach(el => el.classList.remove('active-jade', 'active-az', 'active-ochre', 'active-vm'));
+    document.querySelectorAll('#graph-mount .lit-jade, #graph-mount .lit-plum, #graph-mount .lit-ochre, #graph-mount .lit-azurite')
+      .forEach(el => el.classList.remove('lit-jade', 'lit-plum', 'lit-ochre', 'lit-azurite'));
   }, 1800);
 }
 
-const state = {
-  leanUs: [],
-  rttUs: [],
-  counts: { clientReceipt: 0, complianceReview: 0, invalidOrder: 0, duplicateAudit: 0 },
-  clientReceiptIds: [],
-  restrictedOrInvalidIds: new Set(),
-  standardIds: new Set(),
-  nextOrderId: 601,
-  lastSubmittedId: 601,
-  t0: performance.now()
-};
-
-function hms() {
-  const d = new Date();
-  return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+function buildDynamicForm(schema) {
+  const mount = document.getElementById('form-mount');
+  mount.innerHTML = '';
+  for (const f of schema) {
+    const wrap = document.createElement('div');
+    wrap.className = 'field' + (f.type === 'enum' ? ' full' : '');
+    wrap.title = f.description || '';
+    if (f.type === 'bool') {
+      wrap.innerHTML = `<label>${f.label}</label><label class="check-row"><input type="checkbox" id="field-${f.name}" ${f.default === 'true' ? 'checked' : ''} /><span>${f.name}</span></label>`;
+    } else if (f.type === 'enum') {
+      const opts = (f.options || []).map(o => `<option value="${o}" ${o === f.default ? 'selected' : ''}>${o}</option>`).join('');
+      wrap.innerHTML = `<label for="field-${f.name}">${f.label}</label><select id="field-${f.name}">${opts}</select>`;
+    } else if (f.type === 'nat') {
+      wrap.innerHTML = `<label for="field-${f.name}">${f.label}</label><input id="field-${f.name}" type="number" min="0" value="${f.default}" />`;
+    } else {
+      wrap.innerHTML = `<label for="field-${f.name}">${f.label}</label><input id="field-${f.name}" type="text" value="${f.default}" />`;
+    }
+    mount.appendChild(wrap);
+  }
 }
-function elapsedMs() { return (performance.now() - state.t0).toFixed(1).padStart(7, ' '); }
 
-function logLine(cls, msg) {
-  const box = document.getElementById('timeline');
-  const div = document.createElement('div');
-  div.className = cls;
-  div.textContent = `[${hms()} | +${elapsedMs()}ms] ${msg}`;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
+function populateForm(obj) {
+  for (const f of MANIFEST.inputSchema) {
+    const el = document.getElementById('field-' + f.name);
+    if (!el || obj[f.name] === undefined) continue;
+    if (f.type === 'bool') el.checked = Boolean(obj[f.name]);
+    else el.value = String(obj[f.name]);
+  }
+}
+
+function readFormObj() {
+  const obj = {};
+  for (const f of MANIFEST.inputSchema) {
+    const el = document.getElementById('field-' + f.name);
+    if (!el) continue;
+    if (f.type === 'bool') obj[f.name] = el.checked;
+    else if (f.type === 'nat') obj[f.name] = Number(el.value || 0);
+    else obj[f.name] = el.value;
+  }
+  return obj;
+}
+
+function buildPresets(presets) {
+  const m = document.getElementById('presets-mount');
+  m.innerHTML = '';
+  presets.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'preset'; b.textContent = p.label; b.title = p.description;
+    b.onclick = () => populateForm(p.input);
+    m.appendChild(b);
+  });
+}
+
+function buildPorts(ports) {
+  const m = document.getElementById('ports-mount');
+  m.innerHTML = '';
+  for (const p of ports) {
+    portAccent[p.id] = p.accent || 'jade';
+    counts[p.id] = 0;
+    const tcp = portTcp[p.id] || '?';
+    const card = document.createElement('div');
+    card.className = `port-card acc-${p.accent}`;
+    card.innerHTML = `
+      <div class="port-hdr"><span>${p.label} <span class="muted-mono">(:${tcp})</span></span><span class="port-badge" id="cnt-${p.id}">0</span></div>
+      <div class="port-desc">${p.description}</div>
+      <div class="port-feed" id="feed-${p.id}"><div class="empty-hint">Subscribed to real TCP egress port :${tcp}…</div></div>`;
+    m.appendChild(card);
+  }
+}
+
+function buildTheorems(theorems) {
+  const m = document.getElementById('theorems-mount');
+  m.innerHTML = '';
+  let okCount = 0;
+  for (const t of theorems) {
+    if (t.verified) okCount++;
+    const card = document.createElement('div');
+    card.className = 'thm-card' + (t.verified ? '' : ' unverified');
+    const badge = t.verified ? '✓ KERNEL VERIFIED (0 sorry)' : '✗ UNVERIFIED';
+    const axStr = (t.axioms && t.axioms.length) ? t.axioms.join(', ') : 'none';
+    card.innerHTML = `
+      <div class="thm-hdr"><span class="thm-title">${t.title}</span><span class="thm-badge">${badge}</span></div>
+      <p class="thm-doc">${t.doc || t.name}</p>
+      <pre class="thm-stmt">${t.statement}</pre>
+      <div class="thm-ax">decl: ${t.name} · axioms: [${axStr}]</div>`;
+    m.appendChild(card);
+  }
+  document.getElementById('m-thms').textContent = `${okCount} / ${theorems.length} VERIFIED`;
 }
 
 function updateMetrics() {
-  if (state.leanUs.length) {
-    const min = Math.min(...state.leanUs), max = Math.max(...state.leanUs);
-    const avg = (state.leanUs.reduce((a, b) => a + b, 0) / state.leanUs.length).toFixed(1);
+  if (leanUs.length) {
+    const min = Math.min(...leanUs), max = Math.max(...leanUs);
+    const avg = (leanUs.reduce((a, b) => a + b, 0) / leanUs.length).toFixed(1);
     document.getElementById('m-lean').textContent = `${avg} µs`;
-    document.getElementById('m-lean-sub').textContent = `min ${min} · max ${max} µs (n=${state.leanUs.length})`;
+    document.getElementById('m-lean-sub').textContent = `min ${min} · max ${max} µs (n=${leanUs.length})`;
   }
-  if (state.rttUs.length) {
-    const min = Math.min(...state.rttUs), max = Math.max(...state.rttUs);
-    const avg = (state.rttUs.reduce((a, b) => a + b, 0) / state.rttUs.length).toFixed(0);
+  if (rttUs.length) {
+    const min = Math.min(...rttUs), max = Math.max(...rttUs);
+    const avg = (rttUs.reduce((a, b) => a + b, 0) / rttUs.length).toFixed(0);
     document.getElementById('m-rtt').textContent = `${avg} µs`;
     document.getElementById('m-rtt-sub').textContent = `min ${min} · max ${max} µs`;
   }
-  const leaked = state.clientReceiptIds.filter(id => state.restrictedOrInvalidIds.has(id) && !state.standardIds.has(id));
-  const nl = document.getElementById('m-noleak');
-  nl.textContent = leaked.length === 0 ? 'PASS' : 'FAIL';
-  nl.className = 'v ' + (leaked.length === 0 ? 'ok-txt' : 'bad-txt');
-  document.getElementById('m-noleak-sub').textContent = `${leaked.length} restricted on Client`;
-
-  const uniq = new Set(state.clientReceiptIds);
-  const dupCount = state.clientReceiptIds.length - uniq.size;
-  const nd = document.getElementById('m-nodup');
-  nd.textContent = dupCount === 0 ? 'PASS' : 'FAIL';
-  nd.className = 'v ' + (dupCount === 0 ? 'ok-txt' : 'bad-txt');
-  document.getElementById('m-nodup-sub').textContent = `${dupCount} duplicate receipts (${state.clientReceiptIds.length} total)`;
+  document.getElementById('m-counts').textContent = `${inflight} / ${totalRecv}`;
 }
 
-function pushPortCard(portName, portNum, payload, leanUs, wireUs) {
-  const feed = document.getElementById('feed-' + portName);
-  if (!feed) return;
-  if (feed.querySelector('.empty-hint')) feed.innerHTML = '';
-  state.counts[portName] = (state.counts[portName] || 0) + 1;
-  document.getElementById('cnt-' + portName).textContent = state.counts[portName];
-
-  const clsMap = { clientReceipt: 'p-client', complianceReview: 'p-comp', invalidOrder: 'p-inv', duplicateAudit: 'p-dup' };
-  const div = document.createElement('div');
-  div.className = 'evt ' + (clsMap[portName] || '');
-  div.innerHTML = `<div class="evt-meta">[${hms()}] Port ${portNum} · lean=${leanUs}µs · wire=${wireUs}µs</div><div>${JSON.stringify(payload)}</div>`;
-  feed.prepend(div);
-
-  if (portName === 'clientReceipt') {
-    state.clientReceiptIds.push(payload.orderId);
-    highlightPath(['n-buf', 'n-svcA', 'n-svcB', 'n-agg', 'n-red', 'n-cli'], ['e7', 'e8', 'e9', 'e10', 'e11', 'e12', 'e13'], 'active-jade', `Port ${portNum} ClientReceipt ← Order #${payload.orderId} (${leanUs}µs)`);
-  } else if (portName === 'complianceReview') {
-    highlightPath(['n-in', 'n-flt', 'n-rtr', 'n-cmp'], ['e1', 'e3', 'e4'], 'active-vm', `Port ${portNum} ComplianceReview ← Order #${payload.orderId} (${leanUs}µs)`);
-  } else if (portName === 'invalidOrder') {
-    highlightPath(['n-in', 'n-flt', 'n-dlq'], ['e1', 'e2'], 'active-ochre', `Port ${portNum} InvalidOrder DLQ ← Order #${payload.orderId} (${leanUs}µs)`);
-  } else if (portName === 'duplicateAudit') {
-    highlightPath(['n-buf', 'n-agg', 'n-aud'], ['e11', 'e14'], 'active-az', `Port ${portNum} DuplicateAudit ← Order #${payload.orderId} (${leanUs}µs)`);
-  }
-  logLine('log-recv', `RECV  [PORT:${portNum} ${portName.padEnd(16)}] lean=${leanUs}µs wire=${wireUs}µs | orderId=${payload.orderId}`);
-  updateMetrics();
-}
-
-function applyPreset(kind) {
-  const idEl = document.getElementById('f-id');
-  if (kind === 'dup') {
-    idEl.value = state.lastSubmittedId;
-    document.getElementById('f-risk').value = 'standard';
-    if (Number(document.getElementById('f-amt').value) === 0) document.getElementById('f-amt').value = 50000;
-    return;
-  }
-  idEl.value = state.nextOrderId++;
-  if (kind === 'standard') {
-    document.getElementById('f-cust').value = 'alice';
-    document.getElementById('f-item').value = 'laptop';
-    document.getElementById('f-amt').value = 125000;
-    document.getElementById('f-risk').value = 'standard';
-  } else if (kind === 'sanctioned') {
-    document.getElementById('f-cust').value = 'mallory';
-    document.getElementById('f-item').value = 'gold-bar';
-    document.getElementById('f-amt').value = 950000;
-    document.getElementById('f-risk').value = 'sanctioned';
-  } else if (kind === 'highRisk') {
-    document.getElementById('f-cust').value = 'riskbot';
-    document.getElementById('f-item').value = 'luxury-watch';
-    document.getElementById('f-amt').value = 750000;
-    document.getElementById('f-risk').value = 'highRisk';
-  } else if (kind === 'internalTest') {
-    document.getElementById('f-cust').value = 'qa-bot';
-    document.getElementById('f-item').value = 'probe';
-    document.getElementById('f-amt').value = 100;
-    document.getElementById('f-risk').value = 'internalTest';
-  } else if (kind === 'zero') {
-    document.getElementById('f-cust').value = 'bob';
-    document.getElementById('f-item').value = 'zero-bug';
-    document.getElementById('f-amt').value = 0;
-    document.getElementById('f-risk').value = 'standard';
-  }
-}
-
-async function apiPost(path, bodyObj) {
-  const t0 = performance.now();
+async function apiPost(path, payload) {
+  const ts = performance.now();
   const res = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(bodyObj)
+    body: typeof payload === 'string' ? payload : JSON.stringify(payload)
   });
   const data = await res.json();
-  const rttUs = Math.round((performance.now() - t0) * 1000);
-  if (typeof data.leanUs === 'number') state.leanUs.push(data.leanUs);
-  state.rttUs.push(rttUs);
-  if (typeof data.inflight === 'number') document.getElementById('m-inflight').textContent = data.inflight;
+  const rtt = Math.round((performance.now() - ts) * 1000);
+  if (typeof data.leanUs === 'number') leanUs.push(data.leanUs);
+  rttUs.push(rtt);
+  if (typeof data.inflight === 'number') inflight = data.inflight;
   updateMetrics();
-  return { data, rttUs };
+  return { data, rtt };
 }
 
-async function submitOrderObj(req, thenDrain = false) {
-  state.lastSubmittedId = req.orderId;
-  if (req.amountCents === 0 || req.risk !== 'standard') state.restrictedOrInvalidIds.add(req.orderId);
-  else state.standardIds.add(req.orderId);
-
-  logLine('log-send', `SEND  order id=${req.orderId} customer=${req.customerId} item=${req.item} amt=${req.amountCents} risk=${req.risk}`);
-  const { data, rttUs } = await apiPost('/api/order', req);
-  if (req.amountCents > 0 && req.risk === 'standard') {
-    highlightPath(['n-in', 'n-flt', 'n-rtr', 'n-sct', 'n-buf'], ['e1', 'e3', 'e5', 'e6'], 'active-az', `Order #${req.orderId} queued in Async Scatter-Gather (inflight=${data.inflight})`);
+async function submitJson(rawJson, thenDrain = false) {
+  logLine('log-send', `SEND  ${rawJson}`);
+  const { data, rtt } = await apiPost('/api/step', rawJson);
+  if (!data.ok) {
+    logLine('log-err', `ERROR ${data.error || 'Lean decoder rejected input'}`);
+    return;
   }
-  logLine('log-warn', `ACK   submit_order(#${req.orderId}) lean=${data.leanUs}µs rtt=${rttUs}µs inflight=${data.inflight}`);
-  if (thenDrain) await drainAll();
+  logLine('log-warn', `ACK   emitted=${data.emitted} lean=${data.leanUs}µs rtt=${rtt}µs inflight=${data.inflight}`);
+  if (thenDrain && MANIFEST.isStateful) await drainAll();
 }
 
-async function sendCustomOrder(thenDrain = false) {
-  const req = {
-    orderId: Number(document.getElementById('f-id').value),
-    customerId: document.getElementById('f-cust').value.trim() || 'anon',
-    item: document.getElementById('f-item').value.trim() || 'item',
-    amountCents: Number(document.getElementById('f-amt').value),
-    risk: document.getElementById('f-risk').value
-  };
-  await submitOrderObj(req, thenDrain);
-  document.getElementById('f-id').value = req.orderId + 1;
-  state.nextOrderId = Math.max(state.nextOrderId, req.orderId + 1);
+async function submitForm(thenDrain) {
+  const obj = readFormObj();
+  await submitJson(JSON.stringify(obj), thenDrain);
+  const firstNat = MANIFEST.inputSchema.find(f => f.type === 'nat');
+  if (firstNat) {
+    const el = document.getElementById('field-' + firstNat.name);
+    if (el) el.value = Number(el.value || 0) + 1;
+  }
 }
 
-async function deliverIdx(overrideIdx) {
-  const idx = overrideIdx !== undefined ? overrideIdx : Number(document.getElementById('f-idx').value);
+async function deliverIdx(override) {
+  const idx = override !== undefined ? override : Number(document.getElementById('f-idx').value || 0);
   logLine('log-send', `SEND  deliver(idx=${idx})`);
-  const { data, rttUs } = await apiPost('/api/deliver', { idx });
-  if (data.emitted === 0) {
-    highlightPath(['n-buf', 'n-svcA', 'n-svcB'], ['e7', 'e8', 'e9', 'e10'], 'active-az', `Delivered in-flight step idx=${idx} (inflight=${data.inflight})`);
-  }
-  logLine('log-warn', `ACK   deliver(idx=${idx}) emitted=${data.emitted} lean=${data.leanUs}µs rtt=${rttUs}µs inflight=${data.inflight}`);
+  const { data, rtt } = await apiPost('/api/deliver', { idx });
+  logLine('log-warn', `ACK   deliver(${idx}) emitted=${data.emitted} lean=${data.leanUs}µs rtt=${rtt}µs inflight=${data.inflight}`);
 }
 
 async function drainAll() {
-  logLine('log-send', `SEND  drain_fifo()`);
-  const { data, rttUs } = await apiPost('/api/drain', {});
-  logLine('log-warn', `ACK   drain_fifo() emitted=${data.emitted} lean=${data.leanUs}µs rtt=${rttUs}µs inflight=${data.inflight}`);
+  logLine('log-send', `SEND  drain()`);
+  const { data, rtt } = await apiPost('/api/drain', {});
+  logLine('log-warn', `ACK   drain() emitted=${data.emitted} lean=${data.leanUs}µs rtt=${rtt}µs inflight=${data.inflight}`);
 }
 
-async function queryWeight(overrideId) {
-  const oid = overrideId !== undefined ? overrideId : Number(document.getElementById('f-wid').value);
-  const { data, rttUs } = await apiPost('/api/weight', { orderId: oid });
-  logLine('log-warn', `QUERY stateWeight(orderId=${oid}) = ${data.stateWeight} [lean=${data.leanUs}µs rtt=${rttUs}µs]`);
+async function queryWeight(override) {
+  const tid = override !== undefined ? override : Number(document.getElementById('f-wid').value || 0);
+  const { data, rtt } = await apiPost('/api/weight', { targetId: tid });
+  logLine('log-warn', `QUERY weight(${tid}) = ${data.stateWeight} [lean=${data.leanUs}µs rtt=${rtt}µs]`);
 }
 
 async function queryStatus() {
-  const { data, rttUs } = await apiPost('/api/status', {});
-  logLine('log-warn', `QUERY inflight=${data.inflight} [lean=${data.leanUs}µs rtt=${rttUs}µs]`);
+  const { data, rtt } = await apiPost('/api/status', {});
+  logLine('log-warn', `QUERY inflight=${data.inflight} [lean=${data.leanUs}µs rtt=${rtt}µs]`);
 }
 
 async function runScenario(delayMs) {
@@ -648,82 +572,98 @@ async function runScenario(delayMs) {
   for (const raw of lines) {
     const line = raw.trim();
     if (!line || line.startsWith('#') || line.startsWith('//')) continue;
-    const t = line.split(/\s+/);
-    const cmd = t[0].toLowerCase();
-    try {
-      if (cmd === 'order' && t.length === 6) {
-        await submitOrderObj({ orderId: Number(t[1]), customerId: t[2], item: t[3], amountCents: Number(t[4]), risk: t[5] });
-      } else if (cmd === 'deliver') {
-        await deliverIdx(Number(t[1] || 0));
-      } else if (cmd === 'drain') {
-        await drainAll();
-      } else if (cmd === 'weight') {
-        await queryWeight(Number(t[1]));
-      } else if (cmd === 'status') {
-        await queryStatus();
-      } else if (cmd === 'sleep') {
-        await new Promise(r => setTimeout(r, Number(t[1] || 100)));
-      } else {
-        logLine('log-err', `Invalid scenario line: ${line}`);
-      }
-    } catch (e) {
-      logLine('log-err', `Error executing "${line}": ${e}`);
+    if (line.startsWith('{')) {
+      await submitJson(line, false);
+    } else {
+      const t = line.split(/\s+/);
+      const c = t[0].toLowerCase();
+      if (c === 'deliver') await deliverIdx(Number(t[1] || 0));
+      else if (c === 'drain') await drainAll();
+      else if (c === 'weight') await queryWeight(Number(t[1] || 0));
+      else if (c === 'status') await queryStatus();
+      else if (c === 'sleep') await new Promise(r => setTimeout(r, Number(t[1] || 100)));
     }
     if (delayMs > 0) await new Promise(r => setTimeout(r, delayMs));
   }
 }
 
 function clearFeeds() {
-  for (const k of Object.keys(state.counts)) {
-    state.counts[k] = 0;
-    document.getElementById('cnt-' + k).textContent = '0';
-    document.getElementById('feed-' + k).innerHTML = '<div class="empty-hint">Listening on real TCP egress port…</div>';
+  for (const p of MANIFEST.ports) {
+    counts[p.id] = 0;
+    document.getElementById('cnt-' + p.id).textContent = '0';
+    document.getElementById('feed-' + p.id).innerHTML = `<div class="empty-hint">Subscribed to real TCP egress port :${portTcp[p.id]}…</div>`;
   }
-  state.leanUs = []; state.rttUs = []; state.clientReceiptIds = [];
-  state.restrictedOrInvalidIds.clear(); state.standardIds.clear();
+  leanUs.length = 0; rttUs.length = 0; totalRecv = 0;
   document.getElementById('timeline').innerHTML = '';
   document.getElementById('m-lean').textContent = '—';
   document.getElementById('m-rtt').textContent = '—';
   updateMetrics();
 }
 
-function connectEvents() {
-  fetch('/api/config').then(r => r.json()).then(cfg => {
-    document.getElementById('ports-pill').textContent = `Ingress :${cfg.ingress} · Egress :${cfg.clientReceipt}–${cfg.duplicateAudit}`;
-    document.getElementById('ing-port-lbl').textContent = cfg.ingress;
-    document.getElementById('lbl-p1').textContent = `(:${cfg.clientReceipt})`;
-    document.getElementById('lbl-p2').textContent = `(:${cfg.complianceReview})`;
-    document.getElementById('lbl-p3').textContent = `(:${cfg.invalidOrder})`;
-    document.getElementById('lbl-p4').textContent = `(:${cfg.duplicateAudit})`;
-    document.getElementById('n-in-sub').textContent = `Ingress :${cfg.ingress}`;
-    document.getElementById('n-cli-sub').textContent = `Port ${cfg.clientReceipt}`;
-    document.getElementById('n-cmp-sub').textContent = `Port ${cfg.complianceReview}`;
-    document.getElementById('n-dlq-sub').textContent = `Port ${cfg.invalidOrder}`;
-    document.getElementById('n-aud-sub').textContent = `Port ${cfg.duplicateAudit}`;
-  }).catch(() => {});
+function handleEgressEvent(ev) {
+  const p = ev.port;
+  const feed = document.getElementById('feed-' + p);
+  if (!feed) return;
+  if (feed.querySelector('.empty-hint')) feed.innerHTML = '';
+  counts[p] = (counts[p] || 0) + 1;
+  totalRecv++;
+  document.getElementById('cnt-' + p).textContent = counts[p];
+
+  const acc = portAccent[p] || 'jade';
+  const div = document.createElement('div');
+  div.className = `evt acc-${acc}`;
+  div.innerHTML = `<div class="evt-meta">[${hms()}] TCP :${ev.tcpPort} · lean=${ev.leanUs}µs · wire=${ev.wireUs}µs</div><div>${JSON.stringify(ev.payload)}</div>`;
+  feed.prepend(div);
+
+  flashPath(ev.highlightNodes, ev.highlightEdges, acc, `Port :${ev.tcpPort} (${p}) ← lean=${ev.leanUs}µs`);
+  logLine('log-recv', `RECV  [PORT:${ev.tcpPort} ${p.padEnd(16)}] lean=${ev.leanUs}µs wire=${ev.wireUs}µs | ${JSON.stringify(ev.payload)}`);
+  updateMetrics();
+}
+
+async function boot() {
+  const [mRes, pRes] = await Promise.all([fetch('/api/manifest'), fetch('/api/ports')]);
+  MANIFEST = await mRes.json();
+  PORTS = await pRes.json();
+  for (const e of PORTS.egress) portTcp[e.id] = e.port;
+
+  document.title = `${MANIFEST.title} — Lean 4 Compiled Simulator`;
+  document.getElementById('hdr-title').textContent = MANIFEST.title;
+  document.getElementById('hdr-desc').textContent = MANIFEST.description;
+  document.getElementById('spec-pill').textContent = MANIFEST.specFile;
+  document.getElementById('thm-spec-lbl').textContent = MANIFEST.specFile;
+  document.getElementById('input-type-lbl').textContent = MANIFEST.inputTypeName;
+  document.getElementById('ing-port-lbl').textContent = `→ :${PORTS.ingress}`;
+  const egList = PORTS.egress.map(e => `:${e.port}`).join(', ');
+  document.getElementById('ports-pill').textContent = `Ingress :${PORTS.ingress} · Egress ${egList}`;
+
+  if (MANIFEST.isStateful) {
+    document.getElementById('async-panel').classList.remove('hidden');
+    document.getElementById('btn-send-drain').classList.remove('hidden');
+  }
+
+  buildDynamicForm(MANIFEST.inputSchema);
+  buildPresets(MANIFEST.presets);
+  buildPorts(MANIFEST.ports);
+  renderTopology(MANIFEST.topology);
+  buildTheorems(MANIFEST.theorems);
+  document.getElementById('f-scenario').value = MANIFEST.sampleScenario;
 
   const es = new EventSource('/api/events');
   es.onopen = () => {
     document.getElementById('sse-dot').className = 'dot ok';
-    document.getElementById('sse-txt').textContent = 'Connected to all 5 real TCP ports';
-    logLine('log-recv', 'Connected to live SSE bridge (subscribed to all 4 real TCP egress ports)');
+    document.getElementById('sse-txt').textContent = `Live on ${1 + PORTS.egress.length} compiled TCP ports`;
+    logLine('log-recv', `Loaded compiled Lean 4 manifest for "${MANIFEST.id}" (${MANIFEST.theorems.length} kernel-verified theorems)`);
   };
   es.onerror = () => {
     document.getElementById('sse-dot').className = 'dot err';
-    document.getElementById('sse-txt').textContent = 'Reconnecting to server…';
+    document.getElementById('sse-txt').textContent = 'Reconnecting…';
   };
-  es.onmessage = (ev) => {
-    try {
-      const msg = JSON.parse(ev.data);
-      pushPortCard(msg.portName, msg.port, msg.payload, msg.leanUs, msg.wireUs);
-    } catch (e) {
-      logLine('log-err', `Parse error: ${e}`);
-    }
+  es.onmessage = (e) => {
+    try { handleEgressEvent(JSON.parse(e.data)); } catch (err) { logLine('log-err', String(err)); }
   };
 }
 
-buildGraph();
-connectEvents();
+boot();
 </script>
 </body>
 </html>

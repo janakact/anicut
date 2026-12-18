@@ -4,7 +4,7 @@ set -euo pipefail
 export PATH="$HOME/.elan/bin:$PATH"
 
 echo "==> Checking all frozen Spec contracts and Lean axioms..."
-OUTPUT=$(lake build Integration.Examples.CheckSpecs 2>&1)
+OUTPUT=$(lake build Examples.CheckSpecs 2>&1)
 echo "$OUTPUT"
 
 if echo "$OUTPUT" | grep -q "sorryAx"; then

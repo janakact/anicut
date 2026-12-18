@@ -1,6 +1,5 @@
-use integration_runtime::ffi::parse_u64_field;
-use integration_runtime::generic_ffi::{
-    extract_manifest_port_ids, get_manifest_json, list_pipelines_json,
+use integration_runtime::ffi::{
+    extract_manifest_port_ids, get_manifest_json, list_pipelines_json, parse_u64_field,
 };
 use integration_runtime::protocol::{now_epoch_us, now_hms_ms};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -10,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const GENERIC_SIM_HTML: &str = include_str!("../../web/generic_simulator.html");
+const GENERIC_SIM_HTML: &str = include_str!("../../web/simulator.html");
 
 type SseClients = Arc<Mutex<Vec<TcpStream>>>;
 

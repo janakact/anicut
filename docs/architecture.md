@@ -64,18 +64,21 @@ Bold patterns are implemented and verified in Milestone 1.
    $$\mu_S(m.\text{init}) + \sum_{i \in \text{inputs}} \mu_I(i) = \mu_S(s_{\text{final}}) + \sum_{o \in \text{outputs}} \mu_O(o)$$
    Instantiating $\mu$ with indicator functions proves that no specific message, correlation group, or payload item can ever vanish unaccounted for.
 
-## 5. Rust Runtime & C FFI Bridge
+## 5. Single-Source Rust Runtime & Universal C FFI Bridge
 
-The formally verified `orderGateway` integration compiles to a static library and links directly into a native Rust binary (`runtime/`):
+Every verified Lean 4 pipeline exports ONE uniform 8-symbol C ABI (`Integration/Compile/GenericFFI.lean` + `Examples/Registry.lean`) linked into a pipeline-agnostic Rust runtime (`runtime/`):
 
 ```text
-Lean 4 Verified Core (Integration/Examples/OrderGateway.lean)
-        │  @[export] C ABI (Integration/FFI/OrderGatewayFFI.lean)
+Lean 4 Pure Library (`Integration`) + Verified Examples (`Examples/Registry.lean`)
+        │  Universal C ABI (`pipeline_manifest_json`, `pipeline_new`, `pipeline_step_json`, ...)
         ▼
-libintegration_Integration.a  (`lake build Integration:static`)
-        │  Thin C refcount shim (runtime/csrc/lean_shim.c)
+libintegration_Examples.a + libintegration_Integration.a
+        │  Thin generic C refcount shim (`runtime/csrc/lean_shim.c`)
         ▼
-Rust Safe Wrapper & Runtime (runtime/src/ffi.rs, runtime/src/main.rs)
+Pipeline-Agnostic Rust Runtime (`pipeline_server`, `pipeline_sim`, `pipeline_web`)
+        │  100% manifest-driven Guóhuà UI (`runtime/web/simulator.html`)
+        ▼
+Dynamic N real TCP egress ports + live SSE browser console + kernel-verified theorem cards
 ```
 
 ### Build & Run
@@ -83,14 +86,15 @@ Rust Safe Wrapper & Runtime (runtime/src/ffi.rs, runtime/src/main.rs)
 # 1. Verify all human-locked Spec contracts (0 sorry, standard axioms only)
 ./scripts/verify_specs.sh
 
-# 2. Build the Lean static library for C FFI
-lake build Integration:static
+# 2. Build the Lean static libraries for C FFI
+lake build Integration:static Examples:static
 
-# 3. Compile and run the Rust runtime driving the verified Lean state machine
-cargo run --manifest-path runtime/Cargo.toml
-
-# 4. Run Rust FFI tests
+# 3. Compile and test the generic Rust runtime across all 3 compiled pipelines
+cargo build --manifest-path runtime/Cargo.toml --release
 cargo test --manifest-path runtime/Cargo.toml -- --test-threads=1
+
+# 4. Run the single-source multi-port browser simulator for any compiled pipeline
+./runtime/target/release/pipeline_web --pipeline medical-pipeline --base-port 7200 --ui-port 7082
 
 # 5. Generate the interactive Guóhuà Lean 4 Proof Visualizer (`docs/integration-report.html`)
 lake build integration-viz && lake exe integration-viz
@@ -101,16 +105,17 @@ lake build integration-viz && lake exe integration-viz
 Every verified integration separates **frozen theorem contracts** from **agent-editable implementations and proofs**:
 
 ```text
-Integration/Examples/<Example>/
+Examples/<Example>/
   Spec.lean       ← Human-locked contract (`CODEOWNERS`): domain types + `Verified*` theorem structure
   Pipeline.lean   ← Agent-editable EIP pipeline composition
   Proofs.lean     ← Agent-editable Lean 4 proofs constructing the `Verified*` witness
-Integration/Examples/CheckSpecs.lean  ← CI gate asserting all witnesses & printing axioms
+  Manifest.lean   ← Single-source schema, topology IR & `kernelTheorem%` compile-time reflection
+Examples/CheckSpecs.lean  ← CI gate asserting all witnesses & printing axioms
 ```
 
-- **Clinical Data Anonymization Pipeline:** `Integration/Examples/MedicalPipeline/{Spec,Pipeline,Proofs}.lean`
-- **Widget & Gadget Composed Message Processor (Hohpe & Woolf Ch. 8):** `Integration/Examples/WidgetGadgetOrder/{Spec,Pipeline,Proofs}.lean`
-- **Order & Payment Integration Gateway (compiled to Rust via C FFI):** `Integration/Examples/OrderGateway/{Spec,Pipeline,Proofs}.lean`
+- **Clinical Data Anonymization Pipeline (`medical-pipeline`):** `Examples/MedicalPipeline/{Spec,Pipeline,Proofs,Manifest}.lean`
+- **Widget & Gadget Composed Message Processor (`widget-gadget`):** `Examples/WidgetGadgetOrder/{Spec,Pipeline,Proofs,Manifest}.lean`
+- **Order & Payment Integration Gateway (`order-gateway`):** `Examples/OrderGateway/{Spec,Pipeline,Proofs,Manifest}.lean`
 
 ### Trusted Computing Base (TCB) & Current Limitations
 

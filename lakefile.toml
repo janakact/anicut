@@ -1,14 +1,17 @@
 name = "integration"
 version = "0.1.0"
-defaultTargets = ["Integration"]
+defaultTargets = ["Integration", "Examples"]
 
 [[lean_lib]]
 name = "Integration"
 
+[[lean_lib]]
+name = "Examples"
+
 [[lean_exe]]
 name = "integration-demo"
-root = "Integration.Examples.Main"
+root = "Examples.Main"
 
 [[lean_exe]]
 name = "integration-viz"
-root = "Integration.Tools.Visualizer"
+root = "Examples.Visualizer"
