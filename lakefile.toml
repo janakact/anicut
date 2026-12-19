@@ -15,3 +15,7 @@ root = "Examples.Main"
 [[lean_exe]]
 name = "integration-viz"
 root = "Examples.Visualizer"
+
+[[lean_exe]]
+name = "integration-site"
+root = "Examples.SiteGenerator"

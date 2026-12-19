@@ -47,6 +47,7 @@ fn main() {
     run_compiled_demo("medical-pipeline");
     run_compiled_demo("widget-gadget");
     run_compiled_demo("order-gateway");
+    run_compiled_demo("grid-arena");
 }
 
 #[cfg(test)]
@@ -120,5 +121,46 @@ mod tests {
         assert_eq!(audits, 2);
         assert_eq!(lp.inflight(), 0);
         assert_eq!(lp.weight(77), 0);
+    }
+
+    #[test]
+    fn grid_arena_never_wins_even_with_wrap_around() {
+        let manifest = get_manifest_json("grid-arena");
+        assert!(manifest.contains("gridArena_you_cant_win"));
+        assert!(!manifest.contains("sorryAx"));
+
+        let mut lp = GenericVerifiedPipeline::new("grid-arena");
+
+        // Wrap-around cheat attempts directly from (0,0) hit sealed torus walls (4,0) and (0,4)
+        let r_left = extract_routed_outputs(&lp.step_json(r#"{"move":"left"}"#));
+        assert_eq!(r_left.len(), 1);
+        assert_eq!(r_left[0].0, "hitWall");
+        assert!(r_left[0].1.contains(r#""blockedAt":{"x":4,"y":0}"#));
+
+        let r_up = extract_routed_outputs(&lp.step_json(r#"{"move":"up"}"#));
+        assert_eq!(r_up.len(), 1);
+        assert_eq!(r_up[0].0, "hitWall");
+        assert!(r_up[0].1.contains(r#""blockedAt":{"x":0,"y":4}"#));
+
+        // Open wrap-around moves still work seamlessly: (0,0) -> right -> (1,0) -> up -> (1,4)
+        let r_right = extract_routed_outputs(&lp.step_json(r#"{"move":"right"}"#));
+        assert_eq!(r_right[0].0, "moved");
+        assert!(r_right[0].1.contains(r#""to":{"x":1,"y":0}"#));
+
+        let r_wrap = extract_routed_outputs(&lp.step_json(r#"{"move":"up"}"#));
+        assert_eq!(r_wrap[0].0, "moved");
+        assert!(r_wrap[0].1.contains(r#""to":{"x":1,"y":4}"#));
+        assert_eq!(lp.weight(0), 14);
+
+        // Exhaustive mixed assault around the board never emits victory
+        let attack = [
+            "left", "right", "right", "right", "down", "down", "down", "right",
+            "right", "down", "left", "up", "up", "right", "down", "left",
+        ];
+        for mv in attack {
+            let outs = extract_routed_outputs(&lp.step_json(&format!(r#"{{"move":"{mv}"}}"#)));
+            assert_eq!(outs.len(), 1);
+            assert_ne!(outs[0].0, "victory");
+        }
     }
 }

@@ -2,11 +2,12 @@ import Integration.Compile.GenericFFI
 import Examples.MedicalPipeline.Manifest
 import Examples.WidgetGadgetOrder.Manifest
 import Examples.OrderGateway.Manifest
+import Examples.GridArena.Manifest
 
 /-!
 # Example Pipeline Registry (`Examples/Registry.lean`)
 
-Registers all three formally verified example pipelines and exports the universal
+Registers all formally verified example pipelines and exports the universal
 8-symbol C ABI consumed by the generic Rust runtime (`runtime/`).
 -/
 
@@ -17,11 +18,13 @@ open Integration.Compile.GenericFFI
 open Examples.MedicalPipeline
 open Examples.WidgetGadgetOrder
 open Examples.OrderGateway
+open Examples.GridArena
 
 def allExamples : List PipelineRegistration := [
   orderGatewayRegistration,
   medicalRegistration,
-  widgetGadgetRegistration
+  widgetGadgetRegistration,
+  gridArenaRegistration
 ]
 
 @[export lean_pipeline_list_json]

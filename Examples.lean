@@ -4,5 +4,7 @@ import Examples.WidgetGadgetOrder
 import Examples.WidgetGadgetOrder.Manifest
 import Examples.OrderGateway
 import Examples.OrderGateway.Manifest
+import Examples.GridArena
+import Examples.GridArena.Manifest
 import Examples.Registry
 import Examples.CheckSpecs

@@ -19,7 +19,8 @@ lean-integration/
 │   ├── MedicalPipeline/{Spec,Pipeline,Proofs,Manifest}.lean
 │   ├── WidgetGadgetOrder/{Spec,Pipeline,Proofs,Manifest}.lean
 │   ├── OrderGateway/{Spec,Pipeline,Proofs,Manifest}.lean
-│   ├── Registry.lean              # Exports all 3 examples via the universal 8-symbol C ABI
+│   ├── GridArena/{Spec,Pipeline,Proofs,Manifest}.lean
+│   ├── Registry.lean              # Exports all 4 examples via the universal 8-symbol C ABI
 │   ├── CheckSpecs.lean            # CI axiom & contract verification gate
 │   ├── Main.lean                  # `integration-demo`
 │   └── Visualizer.lean            # `integration-viz`
@@ -37,13 +38,14 @@ See [AGENTS.md](AGENTS.md) for the **human-locked `Spec.lean` vs. agent-editable
 
 ## Verified Examples Included
 
-All three examples compile through the **exact same generic Rust binary and browser UI**:
+All four examples compile through the **exact same generic Rust binary and browser UI**:
 
 | Pipeline ID | Patterns Composed | Kernel-Verified Properties (`0 sorry`) |
 | :--- | :--- | :--- |
 | `medical-pipeline` | `Filter >>> Router >>> Anonymizer` | Privacy & consent non-leakage, total non-leakage corollary, zero record loss (`Conserves`), single-pass `Bisim` fusion |
 | `widget-gadget` | `Splitter >>> Router >>> (WidgetInv ⊕ₘ GadgetInv) >>> Aggregator` | Exclusive inventory routing, zero line-item loss, strict correlation isolation, at-most-once confirmation |
 | `order-gateway` | `Filter >>> Router >>> Async Scatter-Gather >>> Aggregator >>> Redactor` | Client non-leakage, mandatory compliance escalation, at-most-once client receipt, strict weight conservation |
+| `grid-arena` | Stateful `Machine Move GameOutput` (Bend 2 `#lab` parity) | `you_cant_win` over all `List Move` even with wrap-around edges, `never_emits_victory`, `always_in_bounds`, move conservation |
 
 ---
 
@@ -71,6 +73,9 @@ cargo test --manifest-path runtime/Cargo.toml -- --test-threads=1
 
 # Order & Payment Integration Gateway (4 real TCP egress ports + Async Scatter-Gather)
 ./runtime/target/release/pipeline_web --pipeline order-gateway --base-port 7300 --ui-port 7083
+
+# Bend 2 #lab Parity: Unwinnable Wrap-Around Grid Arena (3 real TCP egress ports)
+./runtime/target/release/pipeline_web --pipeline grid-arena --base-port 7350 --ui-port 7085
 ```
 
 ### 4. Run the Multi-Port CLI Simulator (With Microsecond Timing)
@@ -78,6 +83,7 @@ cargo test --manifest-path runtime/Cargo.toml -- --test-threads=1
 ./runtime/target/release/pipeline_sim --spawn-server --pipeline medical-pipeline --base-port 7400
 ./runtime/target/release/pipeline_sim --spawn-server --pipeline widget-gadget --base-port 7410
 ./runtime/target/release/pipeline_sim --spawn-server --pipeline order-gateway --base-port 7420
+./runtime/target/release/pipeline_sim --spawn-server --pipeline grid-arena --base-port 7430
 ```
 
 ### 5. Generate the Interactive *Guóhuà* Proof Visualizer
