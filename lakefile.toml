@@ -1,6 +1,11 @@
 name = "integration"
 version = "0.1.0"
-defaultTargets = ["Integration", "Examples"]
+description = "Formally verified Enterprise Integration Patterns and stateful machines in Lean 4, with single-source compilation to Rust."
+keywords = ["lean4", "formal-verification", "state-machines", "eip", "integration", "rust-ffi"]
+license = "Apache-2.0"
+homepage = "https://janakact.github.io/lean-integration/"
+reservoir = true
+defaultTargets = ["Integration"]
 
 [[lean_lib]]
 name = "Integration"

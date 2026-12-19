@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>lean-integration — Formally Verified Integration Pipelines in Lean 4 &amp; Rust</title>
-<meta name="description" content="Write domain theorems in Lean 4, let AI agents prove them against frozen specs, and compile straight into a single-source multi-port Rust runtime." />
+<title>lean-integration — Verified State Machines &amp; Integration Pipelines in Lean 4</title>
+<meta name="description" content="Lean 4 library for formally verified stateful pipelines and Enterprise Integration Patterns, compiled through a generic Rust FFI runtime." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet" />
 <style>
   :root {
     --paper: #f4efe3;
@@ -15,14 +15,14 @@
     --card: #faf6eb;
     --card-hi: #fffdf7;
     --ink: #201d18;
-    --ink-soft: #5f584b;
-    --ink-faint: #8c8372;
+    --ink-soft: #5a5347;
+    --ink-faint: #8a8170;
     --border: #d8ceb7;
-    --border-strong: #c2b59a;
+    --border-strong: #c0b398;
     --azurite: #24577c;
     --jade: #286a52;
-    --ochre: #9f6d24;
-    --vermilion: #b23a2c;
+    --ochre: #9a6922;
+    --vermilion: #a8372a;
     --plum: #6b4c7a;
     --serif: 'Noto Serif', Georgia, 'Times New Roman', serif;
     --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -33,10 +33,7 @@
   html { scroll-behavior: smooth; }
   body {
     margin: 0;
-    background:
-      radial-gradient(ellipse 900px 520px at 8% 0%, rgba(178, 58, 44, 0.045), transparent 70%),
-      radial-gradient(ellipse 900px 580px at 92% 12%, rgba(36, 87, 124, 0.05), transparent 70%),
-      var(--paper);
+    background: var(--paper);
     color: var(--ink);
     font-family: var(--sans);
     line-height: 1.6;
@@ -45,195 +42,180 @@
 
   a { color: var(--azurite); text-decoration: none; }
   a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    background: var(--paper-deep);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
 
-  /* Top Navigation */
+  /* Navigation */
   .nav {
     position: sticky; top: 0; z-index: 50;
-    background: rgba(244, 239, 227, 0.92);
-    backdrop-filter: blur(10px);
+    background: rgba(244, 239, 227, 0.95);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
   }
   .nav-inner {
-    max-width: 1260px; margin: 0 auto; padding: 12px 24px;
+    max-width: 1220px; margin: 0 auto; padding: 13px 24px;
     display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   }
   .brand {
-    display: flex; align-items: center; gap: 11px; color: var(--ink); font-weight: 700;
+    display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700;
   }
   .brand:hover { text-decoration: none; }
   .seal {
-    width: 30px; height: 30px; border-radius: 5px;
+    width: 26px; height: 26px; border-radius: 4px;
     background: var(--vermilion); color: #faf6eb;
-    font-family: var(--serif); font-size: 15px; font-weight: 700;
+    font-family: var(--serif); font-size: 13.5px; font-weight: 700;
     display: inline-flex; align-items: center; justify-content: center;
-    box-shadow: inset 0 0 0 1.5px rgba(250, 246, 235, 0.45);
-    letter-spacing: 0;
   }
-  .brand-name { font-family: var(--serif); font-size: 18px; letter-spacing: -0.01em; }
-  .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 500; flex-wrap: wrap; }
+  .brand-name { font-family: var(--serif); font-size: 17px; letter-spacing: -0.01em; }
+  .nav-links { display: flex; align-items: center; gap: 22px; font-size: 13.8px; font-weight: 500; flex-wrap: wrap; }
   .nav-links a { color: var(--ink-soft); }
   .nav-links a:hover { color: var(--ink); text-decoration: none; }
-  .nav-cta {
-    padding: 6px 13px; border-radius: 7px; border: 1px solid var(--border-strong);
-    background: var(--card); color: var(--ink) !important; font-weight: 600;
-  }
-  .nav-cta:hover { border-color: var(--azurite); background: var(--card-hi); }
 
-  /* Layout Containers */
-  .wrap { max-width: 1260px; margin: 0 auto; padding: 0 24px; }
-  section { padding: 64px 0; border-bottom: 1px solid rgba(216, 206, 183, 0.72); }
+  /* Layout */
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 58px 0; border-bottom: 1px solid var(--border); }
   section:last-of-type { border-bottom: none; }
 
-  .sec-head { margin-bottom: 30px; max-width: 780px; }
+  .sec-head { margin-bottom: 28px; max-width: 740px; }
   .sec-head h2 {
-    margin: 0 0 8px; font-family: var(--serif); font-size: clamp(25px, 3vw, 33px);
-    line-height: 1.2; letter-spacing: -0.015em;
+    margin: 0 0 8px; font-family: var(--serif); font-size: clamp(23px, 2.8vw, 30px);
+    line-height: 1.22; letter-spacing: -0.015em; font-weight: 700;
   }
-  .sec-head p { margin: 0; color: var(--ink-soft); font-size: 15.5px; }
+  .sec-head p { margin: 0; color: var(--ink-soft); font-size: 15px; }
 
   /* Hero */
-  .hero { padding: 54px 0 60px; }
+  .hero { padding: 52px 0 56px; }
   .hero-grid {
-    display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    gap: 36px; align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 40px; align-items: center;
   }
   @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
 
   .hero h1 {
-    margin: 0 0 16px; font-family: var(--serif);
-    font-size: clamp(32px, 4.2vw, 48px); line-height: 1.13; letter-spacing: -0.02em;
+    margin: 0 0 14px; font-family: var(--serif);
+    font-size: clamp(30px, 3.8vw, 44px); line-height: 1.15; letter-spacing: -0.02em;
   }
-  .hero h1 em { font-style: italic; color: var(--vermilion); font-weight: 700; }
   .hero-lead {
-    margin: 0 0 24px; font-size: 16.5px; color: var(--ink-soft); max-width: 600px;
+    margin: 0 0 18px; font-size: 15.8px; color: var(--ink-soft); max-width: 560px;
   }
-  .hero-actions { display: flex; gap: 11px; flex-wrap: wrap; margin-bottom: 28px; }
+  .meta-line {
+    font-family: var(--mono); font-size: 12.2px; color: var(--ink-soft);
+    margin: 0 0 22px; display: flex; flex-wrap: wrap; gap: 8px 14px;
+  }
+  .meta-line strong { color: var(--ink); font-weight: 600; }
 
+  .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
   .btn {
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 16px; border-radius: 6px; font-size: 13.8px; font-weight: 600;
     border: 1px solid var(--border-strong); background: var(--card); color: var(--ink);
-    cursor: pointer; transition: all 0.16s ease;
+    cursor: pointer; transition: background 0.14s, border-color 0.14s;
   }
   .btn:hover { background: var(--card-hi); border-color: var(--ink-soft); text-decoration: none; }
-  .btn-primary { background: var(--azurite); border-color: var(--azurite); color: #fff; }
-  .btn-primary:hover { background: #1c4665; border-color: #1c4665; color: #fff; }
+  .btn-primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .btn-primary:hover { background: #363128; border-color: #363128; color: var(--paper); }
   .btn-jade { background: var(--jade); border-color: var(--jade); color: #fff; }
   .btn-jade:hover { background: #1e5440; border-color: #1e5440; color: #fff; }
-  .btn-sm { padding: 7px 12px; font-size: 12.8px; border-radius: 7px; }
+  .btn-sm { padding: 6px 11px; font-size: 12.5px; }
 
-  .stats-strip {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+  .hero-snippet {
+    margin: 0; padding: 13px 15px; border-radius: 7px;
+    background: var(--card-hi); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11.8px; line-height: 1.55;
+    color: var(--ink); overflow-x: auto;
   }
-  @media (max-width: 640px) { .stats-strip { grid-template-columns: repeat(2, 1fr); } }
-  .stat {
-    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-    padding: 11px 13px;
-  }
-  .stat .v { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--ink); }
-  .stat .v.jade { color: var(--jade); }
-  .stat .k { font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; }
+  .hero-snippet .kw { color: var(--azurite); font-weight: 600; }
+  .hero-snippet .cm { color: var(--ink-faint); }
 
-  .scroll-frame {
-    background: var(--card); border: 1px solid var(--border-strong);
-    border-radius: 14px; padding: 10px;
-    box-shadow: 0 14px 36px rgba(32, 29, 24, 0.08);
+  .artwork {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px;
   }
-  .scroll-frame img {
-    width: 100%; display: block; border-radius: 9px; border: 1px solid var(--border);
-  }
-  .scroll-caption {
-    margin-top: 8px; padding: 0 4px; font-size: 12px; color: var(--ink-soft);
-    display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono);
+  .artwork img { width: 100%; display: block; border-radius: 4px; }
+  .artwork figcaption {
+    margin-top: 7px; padding: 0 4px; font-size: 11.8px; color: var(--ink-soft);
+    font-family: var(--mono);
   }
 
-  /* 3 Ways to Safety */
+  /* Editorial Comparison Table */
   .safety-layout {
-    display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: 28px; align-items: start;
+    display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    gap: 32px; align-items: start;
   }
   @media (max-width: 960px) { .safety-layout { grid-template-columns: 1fr; } }
 
-  .way-list { display: flex; flex-direction: column; gap: 14px; }
-  .way-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-    padding: 18px 20px; border-left: 4px solid var(--border-strong);
+  .compare-table {
+    width: 100%; border-collapse: collapse; font-size: 14px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
   }
-  .way-card.featured {
-    background: var(--card-hi); border-color: var(--jade); border-left-width: 5px;
-    box-shadow: 0 8px 24px rgba(40, 106, 82, 0.08);
+  .compare-table th {
+    text-align: left; font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft);
+    padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--paper-deep);
   }
-  .way-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-  .way-title { font-family: var(--serif); font-size: 17px; font-weight: 700; margin: 0; }
-  .tag {
-    font-family: var(--mono); font-size: 11px; font-weight: 600;
-    padding: 3px 9px; border-radius: 999px; background: var(--paper-deep); color: var(--ink-soft);
-    white-space: nowrap;
+  .compare-table td {
+    padding: 15px 16px; border-bottom: 1px solid var(--border); vertical-align: top;
+    color: var(--ink-soft); line-height: 1.52;
   }
-  .tag.jade { background: rgba(40, 106, 82, 0.13); color: var(--jade); }
-  .tag.ochre { background: rgba(159, 109, 36, 0.14); color: var(--ochre); }
-  .tag.vermilion { background: rgba(178, 58, 44, 0.12); color: var(--vermilion); }
-  .way-card p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table tr.ours td { background: var(--card-hi); color: var(--ink); }
+  .compare-table td:first-child { font-family: var(--serif); font-weight: 700; color: var(--ink); width: 28%; }
 
-  /* Interactive Playground */
-  .tabs {
-    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;
-  }
+  /* Playground */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
   .tab {
-    cursor: pointer; padding: 10px 15px; border-radius: 10px;
-    background: var(--card); border: 1px solid var(--border);
+    cursor: pointer; padding: 8px 13px; border-radius: 6px;
+    background: transparent; border: 1px solid transparent;
     color: var(--ink-soft); font-weight: 600; font-size: 13.5px;
-    display: inline-flex; align-items: center; gap: 8px; transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 7px;
   }
-  .tab:hover { border-color: var(--azurite); color: var(--ink); }
-  .tab.active {
-    background: var(--ink); border-color: var(--ink); color: var(--paper);
-  }
-  .tab .tab-pill {
-    font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
-    background: rgba(128, 120, 105, 0.18); color: inherit;
-  }
-  .tab.active .tab-pill { background: rgba(250, 246, 235, 0.18); }
+  .tab:hover { color: var(--ink); background: var(--paper-deep); }
+  .tab.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tab .tab-count { font-family: var(--mono); font-size: 11px; opacity: 0.72; }
 
-  .pg-banner {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-    padding: 16px 20px; margin-bottom: 16px;
-    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  .pg-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
   }
-  .pg-banner h3 { margin: 0; font-family: var(--serif); font-size: 20px; }
-  .pg-banner p { margin: 4px 0 0; font-size: 13.8px; color: var(--ink-soft); max-width: 760px; }
-  .pg-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pg-header h3 { margin: 0; font-family: var(--serif); font-size: 20px; }
+  .pg-header p { margin: 4px 0 0; font-size: 13.8px; color: var(--ink-soft); max-width: 760px; }
+  .pg-spec-meta { font-family: var(--mono); font-size: 11.8px; color: var(--ink-soft); white-space: nowrap; }
 
   .pg-grid {
-    display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 18px; align-items: start;
+    display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 18px; align-items: start;
   }
   @media (max-width: 1040px) { .pg-grid { grid-template-columns: 1fr; } }
 
-  .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   .panel {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-    padding: 16px 18px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 15px 17px;
   }
   .panel h4 {
-    margin: 0 0 11px; font-family: var(--serif); font-size: 16px;
+    margin: 0 0 11px; font-family: var(--serif); font-size: 15.5px;
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .muted-mono { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+  .muted-mono { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); font-weight: 500; }
 
-  /* Grid Arena 5x5 Visual Board */
-  .board-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  /* 5x5 Torus Grid Arena */
+  .board-wrap { display: flex; flex-direction: column; align-items: center; gap: 11px; }
   .arena-grid {
     display: grid; grid-template-columns: repeat(5, 56px); grid-template-rows: repeat(5, 56px);
-    gap: 5px; padding: 10px; background: var(--paper-deep);
-    border: 1.5px dashed var(--border-strong); border-radius: 10px;
+    gap: 5px; padding: 9px; background: var(--paper-deep);
+    border: 1px dashed var(--border-strong); border-radius: 7px;
   }
   @media (max-width: 440px) {
     .arena-grid { grid-template-columns: repeat(5, 48px); grid-template-rows: repeat(5, 48px); }
   }
   .cell {
-    border-radius: 7px; background: var(--card-hi); border: 1px solid var(--border);
+    border-radius: 5px; background: var(--card-hi); border: 1px solid var(--border);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    position: relative; transition: all 0.18s; user-select: none;
+    position: relative; transition: background 0.16s, border-color 0.16s; user-select: none;
   }
   .cell .coord {
     position: absolute; bottom: 2px; right: 4px;
@@ -246,70 +228,63 @@
     border-color: #b7a688;
   }
   .cell.wall.bump {
-    background: rgba(178, 58, 44, 0.25);
+    background: rgba(168, 55, 42, 0.24);
     border-color: var(--vermilion);
-    box-shadow: 0 0 0 2px rgba(178, 58, 44, 0.35);
   }
-  .cell.flag {
-    background: rgba(107, 76, 122, 0.13);
-    border: 1.5px solid var(--plum);
-  }
-  .cell.player {
-    background: rgba(40, 106, 82, 0.16);
-    border: 2px solid var(--jade);
-    box-shadow: 0 0 0 2px rgba(40, 106, 82, 0.22);
-  }
-  .cell-icon { font-size: 19px; line-height: 1; }
-  .dpad {
-    display: grid; grid-template-columns: repeat(3, 82px); gap: 7px;
-  }
+  .cell.flag { background: rgba(107, 76, 122, 0.12); border: 1.5px solid var(--plum); }
+  .cell.player { background: rgba(40, 106, 82, 0.16); border: 2px solid var(--jade); }
+  .cell-icon { font-size: 17px; line-height: 1; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 82px); gap: 6px; }
   .dpad button {
-    padding: 8px 6px; font-family: var(--mono); font-size: 12px; font-weight: 700;
-    border-radius: 7px; border: 1px solid var(--border-strong); background: var(--card-hi);
+    padding: 7px 6px; font-family: var(--mono); font-size: 12px; font-weight: 600;
+    border-radius: 5px; border: 1px solid var(--border-strong); background: var(--card-hi);
     color: var(--ink); cursor: pointer;
   }
-  .dpad button:hover { border-color: var(--azurite); background: #efe8d7; }
-  .board-legend {
-    display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
-    font-size: 11.5px; color: var(--ink-soft);
-  }
+  .dpad button:hover { border-color: var(--ink); background: var(--paper-deep); }
+  .board-legend { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; font-size: 11.5px; color: var(--ink-soft); }
 
-  /* Form & Controls */
+  /* Form */
   .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
   .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .field.full { grid-column: 1 / -1; }
   .field label { font-size: 11.5px; font-weight: 600; color: var(--ink-soft); }
   .field input, .field select {
-    width: 100%; min-width: 0; font-family: var(--mono); font-size: 12.2px;
-    padding: 7px 9px; border-radius: 7px; border: 1px solid var(--border);
+    width: 100%; min-width: 0; font-family: var(--mono); font-size: 12px;
+    padding: 6px 8px; border-radius: 5px; border: 1px solid var(--border);
     background: var(--card-hi); color: var(--ink);
   }
   .check-row {
-    display: flex; align-items: center; gap: 7px; padding: 7px 9px;
-    border-radius: 7px; border: 1px solid var(--border); background: var(--card-hi);
-    font-family: var(--mono); font-size: 12.2px; cursor: pointer;
+    display: flex; align-items: center; gap: 7px; padding: 6px 8px;
+    border-radius: 5px; border: 1px solid var(--border); background: var(--card-hi);
+    font-family: var(--mono); font-size: 12px; cursor: pointer;
   }
   .check-row input { width: auto; margin: 0; }
-  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
   .preset {
-    cursor: pointer; font-size: 11.5px; padding: 4px 9px; border-radius: 999px;
+    cursor: pointer; font-size: 11.5px; padding: 4px 8px; border-radius: 5px;
     background: var(--paper-deep); border: 1px solid var(--border);
-    color: var(--ink-soft); font-weight: 600;
+    color: var(--ink-soft); font-weight: 500;
   }
-  .preset:hover { color: var(--ink); border-color: var(--azurite); }
+  .preset:hover { color: var(--ink); border-color: var(--ink-soft); }
   .btn-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
 
   .trace-note {
-    margin-top: 9px; padding: 8px 10px; border-radius: 7px;
-    background: var(--paper-deep); border-left: 3px solid var(--azurite);
+    margin-top: 9px; padding: 8px 10px; border-radius: 5px;
+    background: var(--paper-deep); border-left: 2.5px solid var(--azurite);
     font-size: 12.2px; color: var(--ink); min-height: 36px;
   }
 
-  /* Guohua SVG Topology */
-  .graph-panel svg { width: 100%; height: 310px; display: block; }
+  .cli-bar {
+    margin-top: 12px; padding: 9px 12px; border-radius: 6px;
+    background: #1f1d19; color: #dcd5c5; font-family: var(--mono); font-size: 11.5px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .cli-bar code { background: none; color: inherit; padding: 0; font-size: inherit; word-break: break-all; }
+
+  /* Guohua SVG */
+  .graph-panel svg { width: 100%; height: 300px; display: block; }
   .node-group { cursor: pointer; }
-  .node-halo { fill: transparent; stroke: transparent; stroke-width: 2; transition: all 0.22s; }
-  .node-glyph { stroke: var(--paper); stroke-width: 2; opacity: 0.92; transition: all 0.22s; }
+  .node-halo { fill: transparent; stroke: transparent; stroke-width: 2; transition: all 0.2s; }
+  .node-glyph { stroke: var(--paper); stroke-width: 2; opacity: 0.92; transition: all 0.2s; }
   .node-inner { fill: var(--paper); }
   .kind-source .node-glyph { fill: #3f392f; }
   .kind-filter .node-glyph { fill: #3b5a78; }
@@ -320,7 +295,7 @@
   .kind-sink .node-glyph { fill: #5e574b; }
   .node-title { fill: var(--ink); font-family: var(--serif); font-size: 14px; font-weight: 700; }
   .node-sub { fill: var(--ink-soft); font-family: var(--mono); font-size: 11px; }
-  .edge-path { fill: none; stroke: #bfb39c; stroke-width: 2.2; stroke-linecap: round; transition: stroke 0.22s, stroke-width 0.22s; }
+  .edge-path { fill: none; stroke: #bfb39c; stroke-width: 2.2; stroke-linecap: round; transition: stroke 0.2s, stroke-width 0.2s; }
   .edge-label { fill: #6e6555; font-size: 11.5px; font-style: italic; }
   .sg-mist { fill: rgba(36, 87, 124, 0.035); stroke: rgba(95, 88, 76, 0.28); stroke-width: 1.4; stroke-dasharray: 5 6; }
 
@@ -331,24 +306,24 @@
   .lit-plum .node-halo { fill: rgba(107, 76, 122, 0.18); stroke: var(--plum); }
   .edge-path.lit-plum { stroke: var(--plum); stroke-width: 4; }
   .lit-ochre .node-glyph { fill: var(--ochre) !important; }
-  .lit-ochre .node-halo { fill: rgba(159, 109, 36, 0.18); stroke: var(--ochre); }
+  .lit-ochre .node-halo { fill: rgba(154, 105, 34, 0.18); stroke: var(--ochre); }
   .edge-path.lit-ochre { stroke: var(--ochre); stroke-width: 4; }
   .lit-azurite .node-glyph { fill: var(--azurite) !important; }
   .lit-azurite .node-halo { fill: rgba(36, 87, 124, 0.18); stroke: var(--azurite); }
   .edge-path.lit-azurite { stroke: var(--azurite); stroke-width: 4; }
 
   .node-desc-bar {
-    margin-top: 6px; padding: 8px 12px; border-radius: 8px;
+    margin-top: 6px; padding: 8px 11px; border-radius: 5px;
     background: var(--paper-deep); border: 1px solid var(--border);
-    font-size: 12.5px; color: var(--ink-soft);
+    font-size: 12.2px; color: var(--ink-soft);
   }
   .node-desc-bar strong { color: var(--ink); }
 
   /* Egress Ports */
-  .ports-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .ports-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
   .port-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-    padding: 11px 13px; border-top: 3px solid var(--border);
+    background: var(--card); border: 1px solid var(--border); border-radius: 7px;
+    padding: 11px 13px; border-top: 2.5px solid var(--border);
     display: flex; flex-direction: column; gap: 6px;
   }
   .port-card.acc-jade { border-top-color: var(--jade); }
@@ -357,98 +332,92 @@
   .port-card.acc-azurite { border-top-color: var(--azurite); }
   .port-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }
   .port-desc { font-size: 11.5px; color: var(--ink-soft); line-height: 1.38; }
-  .port-badge { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--paper-deep); color: var(--ink); }
+  .port-badge { font-family: var(--mono); font-size: 11px; padding: 1px 7px; border-radius: 4px; background: var(--paper-deep); color: var(--ink); }
   .port-feed {
-    height: 118px; overflow-y: auto; font-family: var(--mono); font-size: 11px;
-    background: var(--card-hi); border: 1px solid #e6decb; border-radius: 6px; padding: 6px 7px;
+    height: 114px; overflow-y: auto; font-family: var(--mono); font-size: 11px;
+    background: var(--card-hi); border: 1px solid #e6decb; border-radius: 5px; padding: 6px 7px;
     display: flex; flex-direction: column; gap: 5px;
   }
   .evt {
-    padding: 5px 7px; border-radius: 5px; background: #f6f1e4;
-    border-left: 3px solid var(--jade); word-break: break-word; line-height: 1.35;
+    padding: 5px 7px; border-radius: 4px; background: #f6f1e4;
+    border-left: 2.5px solid var(--jade); word-break: break-word; line-height: 1.35;
   }
   .evt.acc-plum { border-left-color: var(--plum); }
   .evt.acc-ochre { border-left-color: var(--ochre); }
   .evt.acc-azurite { border-left-color: var(--azurite); }
   .empty-hint { color: var(--ink-faint); font-style: italic; font-size: 11.5px; padding: 6px 2px; }
 
-  /* Kernel Theorems */
-  .thm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; margin-top: 16px; }
+  /* Theorems */
+  .thm-section-hdr {
+    margin: 22px 0 10px; font-family: var(--serif); font-size: 16.5px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .thm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; }
   .thm-card {
-    background: var(--card-hi); border: 1px solid var(--border); border-left: 4px solid var(--jade);
-    border-radius: 9px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+    background: var(--card-hi); border: 1px solid var(--border); border-left: 3px solid var(--jade);
+    border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
   }
-  .thm-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .thm-title { font-family: var(--serif); font-weight: 700; font-size: 14.5px; }
-  .thm-badge {
-    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
-    padding: 2px 8px; border-radius: 999px; background: rgba(40, 106, 82, 0.12); color: var(--jade);
-    white-space: nowrap;
-  }
+  .thm-hdr { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .thm-title { font-family: var(--serif); font-weight: 700; font-size: 14px; }
+  .thm-status { font-family: var(--mono); font-size: 10.8px; font-weight: 600; color: var(--jade); white-space: nowrap; }
   .thm-doc { font-size: 12.2px; color: var(--ink-soft); margin: 0; }
   .thm-stmt {
-    margin: 2px 0 0; padding: 8px 10px; border-radius: 6px; background: var(--paper-deep);
+    margin: 2px 0 0; padding: 8px 10px; border-radius: 5px; background: var(--paper-deep);
     font-family: var(--mono); font-size: 11px; line-height: 1.45;
     white-space: pre-wrap; overflow-x: auto; color: var(--ink);
   }
   .thm-ax { font-family: var(--mono); font-size: 10.8px; color: var(--ink-soft); }
 
-  /* Workflow & Rust Deployment */
+  /* Workflow Ledger */
   .wf-grid {
     display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    gap: 28px; align-items: center;
+    gap: 32px; align-items: start;
   }
   @media (max-width: 960px) { .wf-grid { grid-template-columns: 1fr; } }
 
-  .file-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 600px) { .file-cards { grid-template-columns: 1fr; } }
-  .file-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 15px 16px;
+  .ledger {
+    border: 1px solid var(--border); border-radius: 8px; background: var(--card); overflow: hidden;
   }
-  .file-card.locked { border-top: 3px solid var(--vermilion); }
-  .file-card.agent { border-top: 3px solid var(--jade); }
-  .file-card.compile { border-top: 3px solid var(--azurite); }
-  .file-name { font-family: var(--mono); font-size: 13.5px; font-weight: 700; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .file-card p { margin: 0; font-size: 13px; color: var(--ink-soft); }
-
-  .honest-box {
-    margin-top: 18px; padding: 15px 18px; border-radius: 10px;
-    background: rgba(159, 109, 36, 0.08); border: 1px solid rgba(159, 109, 36, 0.35);
-    font-size: 13.5px; color: var(--ink);
+  .ledger-row {
+    display: grid; grid-template-columns: 155px minmax(0, 1fr); gap: 14px;
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
   }
-  .honest-box strong { color: var(--ochre); }
+  .ledger-row:last-child { border-bottom: none; }
+  @media (max-width: 560px) { .ledger-row { grid-template-columns: 1fr; gap: 4px; } }
+  .ledger-file { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink); }
+  .ledger-role { font-size: 11px; font-family: var(--mono); color: var(--ink-faint); margin-top: 2px; }
+  .ledger-role.locked { color: var(--vermilion); }
+  .ledger-role.agent { color: var(--jade); }
+  .ledger-desc { font-size: 13.5px; color: var(--ink-soft); }
 
-  /* Code Blocks & Quick Start */
-  .qs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .scope-note {
+    margin-top: 16px; padding: 13px 16px; border-radius: 6px;
+    border-left: 3px solid var(--ochre); background: var(--card);
+    border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    font-size: 13.2px; color: var(--ink-soft);
+  }
+  .scope-note strong { color: var(--ink); }
+
+  /* Quick Start */
+  .qs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
   .code-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 16px 18px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 15px 17px;
   }
-  .code-card h4 { margin: 0 0 8px; font-family: var(--serif); font-size: 15.5px; display: flex; justify-content: space-between; align-items: center; }
+  .code-card h4 { margin: 0 0 9px; font-family: var(--serif); font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
   pre.code {
-    margin: 0; padding: 12px 14px; border-radius: 8px;
+    margin: 0; padding: 12px 13px; border-radius: 6px;
     background: #1f1d19; color: #ece5d5;
-    font-family: var(--mono); font-size: 12px; line-height: 1.55; overflow-x: auto;
+    font-family: var(--mono); font-size: 11.8px; line-height: 1.55; overflow-x: auto;
   }
   .copy-btn {
-    cursor: pointer; font-family: var(--mono); font-size: 11px; font-weight: 600;
-    padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border);
+    cursor: pointer; font-family: var(--mono); font-size: 11px; font-weight: 500;
+    padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border);
     background: var(--paper-deep); color: var(--ink-soft);
   }
-  .copy-btn:hover { color: var(--ink); border-color: var(--azurite); }
+  .copy-btn:hover { color: var(--ink); border-color: var(--ink-soft); }
 
-  .cli-hint {
-    margin-top: 10px; padding: 9px 11px; border-radius: 8px;
-    background: #1f1d19; color: #d8d1c2; font-family: var(--mono); font-size: 11.2px;
-    overflow-x: auto; white-space: nowrap;
-  }
-  .cli-hint span { color: #89d1a9; }
-
-  footer {
-    padding: 34px 0 46px; color: var(--ink-soft); font-size: 13.5px;
-  }
-  .foot-inner {
-    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
-  }
+  footer { padding: 30px 0 42px; color: var(--ink-soft); font-size: 13px; }
+  .foot-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -461,12 +430,12 @@
       <span class="brand-name">lean-integration</span>
     </a>
     <div class="nav-links">
-      <a href="#safety">3 Ways to Safety</a>
-      <a href="#playground">Interactive Playground</a>
-      <a href="#workflow">Spec-Locked Workflow</a>
+      <a href="#safety">Approach</a>
+      <a href="#playground">Playground</a>
+      <a href="#workflow">Workflow</a>
       <a href="#quickstart">Quick Start</a>
       <a href="integration-report.html">Proof Report</a>
-      <a class="nav-cta" href="https://github.com/janakact/lean-integration" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="https://github.com/janakact/lean-integration" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
 </nav>
@@ -476,156 +445,141 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <h1>Write theorems in Lean.<br/>Let agents <em>prove</em> them.<br/>Compile straight to Rust.</h1>
+        <h1>Specify in Lean.<br/>Prove with agents.<br/>Run in Rust.</h1>
         <p class="hero-lead">
-          Formally verified Enterprise Integration Patterns and stateful machines in Lean 4 — compiled through a single-source FFI into a generic multi-port Rust runtime with zero external Lean dependencies and zero hand-written per-pipeline glue.
+          A Lean 4 library for stateful message pipelines and Enterprise Integration Patterns. Domain contracts stay frozen in Lean; implementations and proofs compile through a single generic Rust FFI runtime.
         </p>
+        <div class="meta-line">
+          <span><strong id="st-lean-ver">Lean 4</strong></span>
+          <span><strong id="st-pipelines">4</strong> verified pipelines</span>
+          <span><strong id="st-theorems">19/19</strong> kernel theorems (0 sorry)</span>
+          <span><strong>Apache-2.0</strong></span>
+        </div>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#playground">Explore Live Playground ↓</a>
+          <a class="btn btn-primary" href="#playground">Open Playground</a>
           <a class="btn" href="#quickstart">Quick Start</a>
-          <a class="btn" href="integration-report.html">Full Proof Report ↗</a>
+          <a class="btn" href="integration-report.html">Proof Report</a>
         </div>
-        <div class="stats-strip">
-          <div class="stat">
-            <div class="v" id="st-pipelines">4</div>
-            <div class="k">Verified Pipelines</div>
-          </div>
-          <div class="stat">
-            <div class="v jade" id="st-theorems">19 / 19</div>
-            <div class="k">Kernel Theorems</div>
-          </div>
-          <div class="stat">
-            <div class="v jade">0 sorry</div>
-            <div class="k">Standard Axioms Only</div>
-          </div>
-          <div class="stat">
-            <div class="v">~19 µs</div>
-            <div class="k">Native Rust FFI Step</div>
-          </div>
-        </div>
+<pre class="hero-snippet"><span class="cm">-- Frozen contract in Spec.lean (human-locked)</span>
+<span class="kw">structure</span> VerifiedGridArena <span class="kw">where</span>
+  game        : Machine Move GameOutput
+  you_cant_win : ∀ moves : List Move,
+    isWon (playerPos (game.trace moves).1) = false
+  never_emits_victory : ∀ moves p,
+    GameOutput.victory p ∉ (game.trace moves).2</pre>
       </div>
 
-      <div class="scroll-frame">
-        <img src="assets/guohua-workflow.jpg" alt="Write integration in Lean, prove laws with AI agents, deploy compiled Rust" />
-        <div class="scroll-caption">
-          <span>Spec.lean → Proofs.lean → Generic Rust FFI</span>
-          <span id="st-lean-ver">Lean 4</span>
-        </div>
-      </div>
+      <figure class="artwork" style="margin:0">
+        <img src="assets/guohua-workflow.jpg" alt="Specification in Lean, proof verification, and compiled Rust deployment" />
+        <figcaption>Spec.lean → Proofs.lean → static Lean archive linked into Rust</figcaption>
+      </figure>
     </div>
   </section>
 
-  <!-- 3 WAYS TO SAFETY -->
+  <!-- THREE WAYS TO SAFETY -->
   <section id="safety">
     <div class="wrap">
       <div class="sec-head">
-        <h2>Software complexity is growing faster than test suites.</h2>
-        <p>When AI agents generate code at 10× speed, sampling individual paths with unit tests is no longer enough. There are three ways to enforce correctness — we built the third.</p>
+        <h2>Three ways to enforce invariants.</h2>
+        <p>When AI agents generate code faster than teams can write tests, sampling individual execution paths stops scaling.</p>
       </div>
 
       <div class="safety-layout">
-        <div class="scroll-frame">
-          <img src="assets/guohua-complexity.jpg" alt="AI-driven software complexity scroll artwork" />
-          <div class="scroll-caption">
-            <span>Why tests break under AI-scale complexity</span>
-            <span>Guóhuà Scroll</span>
-          </div>
-        </div>
+        <figure class="artwork" style="margin:0">
+          <img src="assets/guohua-complexity.jpg" alt="Ink illustration of branching software complexity" />
+          <figcaption>Branching state space across async routes and retries</figcaption>
+        </figure>
 
-        <div class="way-list">
-          <div class="way-card">
-            <div class="way-top">
-              <h3 class="way-title">1. Unit &amp; Integration Tests</h3>
-              <span class="tag vermilion">Sampling Only</span>
-            </div>
-            <p>Checks the finite examples you remembered to write. A single missed flag, wrap-around edge, or out-of-order async reply slips straight into production.</p>
-          </div>
-
-          <div class="way-card">
-            <div class="way-top">
-              <h3 class="way-title">2. Compiler-Enforced Laws (e.g., Bend 2)</h3>
-              <span class="tag ochre">Fixed Checker</span>
-            </div>
-            <p>Great when the compiler can prove a discrete law automatically — but bounded to what a built-in checker can decide. Arbitrary conservation, correlation isolation, or algebraic invariants quickly outgrow it.</p>
-          </div>
-
-          <div class="way-card featured">
-            <div class="way-top">
-              <h3 class="way-title">3. Spec-Locked Agent Proofs (lean-integration)</h3>
-              <span class="tag jade">Full Lean 4 Kernel</span>
-            </div>
-            <p>Humans freeze the domain contract in <code>Spec.lean</code>. AI agents implement the pipeline and discharge arbitrary mathematical proofs in <code>Proofs.lean</code> — including Bend 2–style laws (<code>you_cant_win</code>) AND full stateful EIP invariants. The Lean 4 kernel checks every proof with zero <code>sorry</code>, and compiles the exact verified machine straight into Rust.</p>
-          </div>
-        </div>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Approach</th>
+              <th>What it checks</th>
+              <th>Limit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1. Unit &amp; integration tests</td>
+              <td>Finite input examples and mocked message orderings.</td>
+              <td>Misses untested edge cases, wrap-around paths, and async interleavings.</td>
+            </tr>
+            <tr>
+              <td>2. Compiler-checked laws (e.g. Bend 2)</td>
+              <td>Discrete structural laws verified automatically by a built-in checker.</td>
+              <td>Bounded by what the fixed checker can decide; hard to express arbitrary conservation or correlation theorems.</td>
+            </tr>
+            <tr class="ours">
+              <td>3. Spec-locked agent proofs</td>
+              <td>Humans freeze <code>Spec.lean</code>. Agents write the pipeline and discharge arbitrary Lean 4 proofs in <code>Proofs.lean</code>.</td>
+              <td>Requires writing clean specs up front, but supports both Bend-style laws (<code>you_cant_win</code>) and full stateful EIP proofs with zero <code>sorry</code>.</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </section>
 
-  <!-- INTERACTIVE PLAYGROUND -->
+  <!-- PLAYGROUND -->
   <section id="playground">
     <div class="wrap">
       <div class="sec-head">
-        <h2>Interactive Single-Source Playground</h2>
-        <p>Every graph, port, preset, scenario trace, and theorem below is exported directly from Lean 4 by <code>lake exe integration-site</code> — zero hand-copied documentation.</p>
+        <h2>Interactive Playground</h2>
+        <p>Every graph, port, preset, scenario trace, and theorem below is exported from Lean 4 by <code>lake exe integration-site</code>.</p>
       </div>
 
       <div class="tabs" id="pg-tabs"></div>
 
-      <div class="pg-banner">
+      <div class="pg-header">
         <div>
-          <h3 id="pg-title">Loading verified Lean 4 manifests…</h3>
+          <h3 id="pg-title">Loading manifests…</h3>
           <p id="pg-desc"></p>
         </div>
-        <div class="pg-meta">
-          <span class="tag jade" id="pg-spec">Spec.lean</span>
-          <span class="tag" id="pg-stateful">Stateful</span>
-          <span class="tag jade" id="pg-thm-count">0/0 Verified</span>
-        </div>
+        <div class="pg-spec-meta" id="pg-meta"></div>
       </div>
 
       <div class="pg-grid">
-        <!-- Left Controls Column -->
         <div class="stack">
-          <!-- Special 5x5 Torus Board for Grid Arena (driven 100% by Lean transition table!) -->
+          <!-- 5x5 Torus Board (Grid Arena) -->
           <div class="panel hidden" id="arena-panel">
             <h4>
-              5×5 Wrap-Around Torus Board
+              5×5 Wrap-Around Grid
               <span class="muted-mono" id="arena-pos-lbl">Pos: (0, 0)</span>
             </h4>
             <div class="board-wrap">
               <div class="arena-grid" id="arena-grid" tabindex="0" aria-label="5 by 5 wrap-around grid arena"></div>
               <div class="dpad">
                 <span></span>
-                <button type="button" onclick="arenaMove('up')">↑ Up</button>
+                <button type="button" onclick="arenaMove('up')">Up</button>
                 <span></span>
-                <button type="button" onclick="arenaMove('left')">← Left</button>
-                <button type="button" onclick="resetPlayground()" title="Reset to (0,0)">↺</button>
-                <button type="button" onclick="arenaMove('right')">→ Right</button>
+                <button type="button" onclick="arenaMove('left')">Left</button>
+                <button type="button" onclick="resetPlayground()" title="Reset to (0,0)">Reset</button>
+                <button type="button" onclick="arenaMove('right')">Right</button>
                 <span></span>
-                <button type="button" onclick="arenaMove('down')">↓ Down</button>
+                <button type="button" onclick="arenaMove('down')">Down</button>
                 <span></span>
               </div>
               <div class="board-legend">
                 <span>● Player</span>
-                <span>▒ Sealed Wall</span>
-                <span>⚑ Flag (4,4) — Proved ∅</span>
+                <span>▒ Wall</span>
+                <span>⚑ Flag (4,4)</span>
               </div>
             </div>
             <div class="trace-note" id="arena-note">
-              Click a direction (or try wrapping <strong>← Left</strong> / <strong>↑ Up</strong> from (0,0)). Every transition runs Lean's exported <code>gridArenaMachine.step</code> table.
+              Start at <code>(0,0)</code>. Try wrapping <strong>Left</strong> or <strong>Up</strong>; every move evaluates Lean's exported <code>gridArenaMachine.step</code> table.
             </div>
           </div>
 
-          <!-- Generic Interactive Form for EIP Pipelines -->
+          <!-- Generic Form (EIP Pipelines) -->
           <div class="panel" id="input-panel">
             <h4>
               Send <span id="pg-input-type">Input</span>
-              <span class="muted-mono" id="pg-mode-badge">Browser Sandbox</span>
+              <span class="muted-mono">Browser Sandbox</span>
             </h4>
             <div class="presets" id="pg-presets"></div>
             <div class="form-grid" id="pg-form"></div>
             <div class="btn-row">
-              <button class="btn btn-primary btn-sm" type="button" onclick="sendCustomInput(false)">Send Message</button>
+              <button class="btn btn-primary btn-sm" type="button" onclick="sendCustomInput(false)">Send</button>
               <button class="btn btn-jade btn-sm hidden" id="btn-custom-drain" type="button" onclick="sendCustomInput(true)">Send &amp; Drain</button>
               <button class="btn btn-sm" type="button" onclick="resetPlayground()">Reset</button>
             </div>
@@ -638,33 +592,29 @@
           <!-- Lean-Executed Scenario Replay -->
           <div class="panel">
             <h4>
-              Lean-Executed Trace Replay
+              Lean Trace Replay
               <span class="muted-mono" id="pg-step-counter">0 / 0</span>
             </h4>
             <div class="btn-row" style="margin-top:0">
-              <button class="btn btn-primary btn-sm" type="button" onclick="playLeanScenario()">▶ Play Verified Trace</button>
-              <button class="btn btn-sm" type="button" onclick="stepLeanScenario()">Step →</button>
+              <button class="btn btn-primary btn-sm" type="button" onclick="playLeanScenario()">Play Trace</button>
+              <button class="btn btn-sm" type="button" onclick="stepLeanScenario()">Step</button>
               <button class="btn btn-sm" type="button" onclick="resetPlayground()">Reset</button>
             </div>
             <div class="trace-note" id="pg-trace-note">
-              Press <strong>Play Verified Trace</strong> to replay the authentic outputs recorded by Lean 4 at build time.
-            </div>
-            <div class="cli-hint" id="pg-cli-hint">
-              <span>$</span> ./runtime/target/release/pipeline_web --pipeline grid-arena
+              Replay the outputs recorded by Lean 4 during <code>lake exe integration-site</code>.
             </div>
           </div>
         </div>
 
-        <!-- Right Visualization & Ports Column -->
         <div class="stack">
           <div class="panel graph-panel">
             <h4>
-              Compiled Pipeline Topology
-              <span class="muted-mono">Generated from Lean TopologyIR</span>
+              Pipeline Topology
+              <span class="muted-mono">TopologyIR</span>
             </h4>
             <svg id="pg-svg" viewBox="0 0 1060 450" preserveAspectRatio="xMidYMid meet"></svg>
             <div class="node-desc-bar" id="pg-node-bar">
-              <strong>Inspect any stage:</strong> Click a node above to read its Lean manifest specification.
+              <strong>Inspect a stage:</strong> Click any node to read its description from the Lean manifest.
             </div>
           </div>
 
@@ -672,52 +622,69 @@
         </div>
       </div>
 
-      <!-- Kernel-Verified Theorems (100% from Lean kernelTheorem%) -->
+      <div class="cli-bar">
+        <code id="pg-cli-cmd">./runtime/target/release/pipeline_web --pipeline grid-arena --base-port 7350 --ui-port 7085</code>
+        <button class="copy-btn" type="button" onclick="copyCode('pg-cli-cmd', this)">Copy</button>
+      </div>
+
+      <div class="thm-section-hdr">
+        <span>Kernel-Checked Theorems</span>
+        <span class="muted-mono">Reflected via kernelTheorem% + Lean.collectAxioms</span>
+      </div>
       <div class="thm-grid" id="pg-theorems"></div>
     </div>
   </section>
 
-  <!-- SPEC-LOCKED WORKFLOW -->
+  <!-- WORKFLOW -->
   <section id="workflow">
     <div class="wrap">
       <div class="sec-head">
-        <h2>Human-Locked Specs. Agent-Written Proofs. One Generic Rust Binary.</h2>
-        <p>Every pipeline follows the exact same 4-file architecture enforced by <code>AGENTS.md</code> and <code>CODEOWNERS</code>. Adding a new domain requires zero Rust or HTML code.</p>
+        <h2>Spec-locked file layout.</h2>
+        <p>Each pipeline follows a four-file boundary enforced by <code>AGENTS.md</code> and <code>CODEOWNERS</code>. Adding a new pipeline requires no Rust or HTML edits.</p>
       </div>
 
       <div class="wf-grid">
         <div>
-          <div class="file-cards">
-            <div class="file-card locked">
-              <div class="file-name">Spec.lean <span class="tag vermilion">Human Locked</span></div>
-              <p>Defines domain types and the frozen <code>Verified*</code> theorem contract. Protected by CI &amp; <code>CODEOWNERS</code> — agents can never weaken it.</p>
+          <div class="ledger">
+            <div class="ledger-row">
+              <div>
+                <div class="ledger-file">Spec.lean</div>
+                <div class="ledger-role locked">Human-locked</div>
+              </div>
+              <div class="ledger-desc">Domain types and the frozen <code>Verified*</code> contract structure. Protected in CI so agents cannot weaken requirements.</div>
             </div>
-            <div class="file-card agent">
-              <div class="file-name">Pipeline.lean <span class="tag jade">Agent Editable</span></div>
-              <p>Composes pure EIP patterns (<code>Filter</code>, <code>Router</code>, <code>Splitter</code>, <code>Aggregator</code>, <code>ScatterGather</code>) or custom stateful <code>Machine</code>s.</p>
+            <div class="ledger-row">
+              <div>
+                <div class="ledger-file">Pipeline.lean</div>
+                <div class="ledger-role agent">Agent-editable</div>
+              </div>
+              <div class="ledger-desc">Pure EIP composition (<code>Filter</code>, <code>Router</code>, <code>Splitter</code>, <code>Aggregator</code>, <code>ScatterGather</code>) or custom stateful <code>Machine</code> definitions.</div>
             </div>
-            <div class="file-card agent">
-              <div class="file-name">Proofs.lean <span class="tag jade">Agent Editable</span></div>
-              <p>Discharges every field of <code>Spec.lean</code> using full Lean 4 mathematics. Verified by <code>./scripts/verify_specs.sh</code> with zero <code>sorry</code>.</p>
+            <div class="ledger-row">
+              <div>
+                <div class="ledger-file">Proofs.lean</div>
+                <div class="ledger-role agent">Agent-editable</div>
+              </div>
+              <div class="ledger-desc">Lemmas and proofs discharging every field of <code>Spec.lean</code>, checked by <code>./scripts/verify_specs.sh</code> with zero <code>sorry</code>.</div>
             </div>
-            <div class="file-card compile">
-              <div class="file-name">Manifest.lean <span class="tag">Single Source</span></div>
-              <p>Reflects kernel theorems via <code>kernelTheorem%</code>, exports topology &amp; JSON codec to the universal 8-symbol Rust FFI runtime.</p>
+            <div class="ledger-row">
+              <div>
+                <div class="ledger-file">Manifest.lean</div>
+                <div class="ledger-role">Compile target</div>
+              </div>
+              <div class="ledger-desc">Reflects kernel theorem types via <code>kernelTheorem%</code>, declares topology IR and JSON codecs, and registers into the 8-symbol Rust FFI.</div>
             </div>
           </div>
 
-          <div class="honest-box">
-            <strong>Crash-Restart Transparency:</strong> Stateless pipelines (<code>medical-pipeline</code>) and stateless guards (<code>restricted_never_to_client</code>) are already restart-safe across crashes. Stateful invariants (<code>no_double_receipt</code>, <code>conserves_order</code>) assume continuous or checkpoint-restored state — see <a href="https://github.com/janakact/lean-integration/blob/main/docs/architecture.md#6-crash-restart-semantics--resilient-production-plan" target="_blank" rel="noopener"><code>docs/architecture.md</code> §6</a> for our explicit <code>CrashMachine</code> + Kafka EOS resilience roadmap.
+          <div class="scope-note">
+            <strong>Crash-restart scope:</strong> Stateless pipelines (<code>medical-pipeline</code>) and stateless guards (<code>restricted_never_to_client</code>) hold across process restarts. Stateful invariants (<code>no_double_receipt</code>, <code>conserves_order</code>) assume continuous or faithfully checkpointed state; see <a href="https://github.com/janakact/lean-integration/blob/main/docs/architecture.md#6-crash-restart-semantics--resilient-production-plan" target="_blank" rel="noopener"><code>docs/architecture.md</code> §6</a> for the planned <code>CrashMachine</code> formalization.
           </div>
         </div>
 
-        <div class="scroll-frame">
-          <img src="assets/guohua-rust-deploy.jpg" alt="Compiled Lean 4 static library linked directly into Rust multi-port server" />
-          <div class="scroll-caption">
-            <span>Lean 4 Static Archive → Rust Multi-Port TCP Server</span>
-            <span>0 Per-Example Glue</span>
-          </div>
-        </div>
+        <figure class="artwork" style="margin:0">
+          <img src="assets/guohua-rust-deploy.jpg" alt="Lean static library linked into a generic Rust server" />
+          <figcaption>Lean static archive → generic multi-port Rust TCP server</figcaption>
+        </figure>
       </div>
     </div>
   </section>
@@ -726,13 +693,13 @@
   <section id="quickstart">
     <div class="wrap">
       <div class="sec-head">
-        <h2>Run Locally in 2 Minutes</h2>
-        <p>Verify every Lean proof, compile the native Rust multi-port runtime, and launch any example with real TCP sockets and microsecond FFI timings.</p>
+        <h2>Quick Start</h2>
+        <p>Verify the Lean contracts, link the Rust runtime, and run any pipeline over real TCP sockets.</p>
       </div>
 
       <div class="qs-grid">
         <div class="code-card">
-          <h4>1. Verify Specs &amp; Build <button class="copy-btn" type="button" onclick="copyCode('qs-1', this)">Copy</button></h4>
+          <h4>1. Verify &amp; Build <button class="copy-btn" type="button" onclick="copyCode('qs-1', this)">Copy</button></h4>
           <pre class="code" id="qs-1">git clone https://github.com/janakact/lean-integration.git
 cd lean-integration
 ./scripts/verify_specs.sh
@@ -741,23 +708,18 @@ cargo build --manifest-path runtime/Cargo.toml --release</pre>
         </div>
 
         <div class="code-card">
-          <h4>2. Run Multi-Port Browser Simulator <button class="copy-btn" type="button" onclick="copyCode('qs-2', this)">Copy</button></h4>
-          <pre class="code" id="qs-2"># Bend 2 #lab Wrap-Around Grid (ports 7350..7353)
-./runtime/target/release/pipeline_web \
+          <h4>2. Run Local Multi-Port UI <button class="copy-btn" type="button" onclick="copyCode('qs-2', this)">Copy</button></h4>
+          <pre class="code" id="qs-2">./runtime/target/release/pipeline_web \
   --pipeline grid-arena --base-port 7350 --ui-port 7085
 
-# Order Scatter-Gather Gateway (ports 7300..7304)
 ./runtime/target/release/pipeline_web \
   --pipeline order-gateway --base-port 7300 --ui-port 7083</pre>
         </div>
 
         <div class="code-card">
-          <h4>3. Regenerate This Site from Lean <button class="copy-btn" type="button" onclick="copyCode('qs-3', this)">Copy</button></h4>
-          <pre class="code" id="qs-3"># Re-exports all manifests, theorems &amp; traces from Lean
-lake build integration-site && lake exe integration-site
-
-# Regenerate the detailed Guóhuà Proof Report
-lake build integration-viz && lake exe integration-viz</pre>
+          <h4>3. Regenerate Static Docs <button class="copy-btn" type="button" onclick="copyCode('qs-3', this)">Copy</button></h4>
+          <pre class="code" id="qs-3">lake build integration-site && lake exe integration-site
+lake build integration-viz  && lake exe integration-viz</pre>
         </div>
       </div>
     </div>
@@ -766,9 +728,7 @@ lake build integration-viz && lake exe integration-viz</pre>
 
 <footer>
   <div class="wrap foot-inner">
-    <div>
-      <strong>lean-integration</strong> — Apache-2.0 License · Built with Lean 4 &amp; Rust
-    </div>
+    <div><strong>lean-integration</strong> · Apache-2.0</div>
     <div style="display:flex;gap:18px;flex-wrap:wrap">
       <a href="https://github.com/janakact/lean-integration" target="_blank" rel="noopener">GitHub</a>
       <a href="https://github.com/janakact/lean-integration/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
@@ -782,8 +742,6 @@ lake build integration-viz && lake exe integration-viz</pre>
 <script>
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DATA = window.LEAN_INTEGRATION_SITE_DATA;
-
-// Preferred showcase tab order (Bend 2 interactive game & Scatter-Gather up front!)
 const PREFERRED_ORDER = ['grid-arena', 'order-gateway', 'medical-pipeline', 'widget-gadget'];
 
 let pipelines = [];
@@ -792,11 +750,10 @@ let portCounts = {};
 let scenarioIdx = 0;
 let playTimer = null;
 
-// Interactive browser sandbox state per pipeline
 let arenaPos = { x: 0, y: 0 };
 let arenaBump = null;
-let wgStore = {};      // orderId -> { widget: bool, gadget: bool, completed: bool }
-let ogState = { inflight: [], completed: {}, received: {} }; // mirrors OrderGateway scatter-gather
+let wgStore = {};
+let ogState = { inflight: [], completed: {}, received: {} };
 
 function svgEl(tag, attrs = {}) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -819,7 +776,7 @@ function initSite() {
     return;
   }
   document.getElementById('st-pipelines').textContent = DATA.pipelineCount;
-  document.getElementById('st-theorems').textContent = `${DATA.verifiedTheoremCount} / ${DATA.theoremCount}`;
+  document.getElementById('st-theorems').textContent = `${DATA.verifiedTheoremCount}/${DATA.theoremCount}`;
   document.getElementById('st-lean-ver').textContent = `Lean ${DATA.leanVersion}`;
 
   pipelines = [...DATA.pipelines].sort((a, b) => {
@@ -846,7 +803,7 @@ function renderTabs() {
       : m.id === 'medical-pipeline' ? 'Clinical Privacy'
       : m.id === 'widget-gadget' ? 'Widget & Gadget'
       : m.title;
-    btn.innerHTML = `<span>${escHtml(shortName)}</span><span class="tab-pill">${m.theorems.length} thms</span>`;
+    btn.innerHTML = `<span>${escHtml(shortName)}</span><span class="tab-count">${m.theorems.length}</span>`;
     btn.onclick = () => selectPipeline(m.id);
     mount.appendChild(btn);
   }
@@ -860,17 +817,16 @@ function selectPipeline(pid) {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.pid === m.id));
   document.getElementById('pg-title').textContent = m.title;
   document.getElementById('pg-desc').textContent = m.description;
-  document.getElementById('pg-spec').textContent = m.specFile;
-  document.getElementById('pg-stateful').textContent = m.isStateful ? 'Stateful Machine' : 'Stateless Pipeline';
   const vCount = m.theorems.filter(t => t.verified).length;
-  document.getElementById('pg-thm-count').textContent = `${vCount}/${m.theorems.length} Kernel Verified`;
+  document.getElementById('pg-meta').textContent =
+    `${m.specFile} · ${m.isStateful ? 'stateful' : 'stateless'} · ${vCount}/${m.theorems.length} verified`;
 
-  const portBase = m.id === 'grid-arena' ? '7350 --ui-port 7085'
-    : m.id === 'order-gateway' ? '7300 --ui-port 7083'
-    : m.id === 'medical-pipeline' ? '7200 --ui-port 7082'
-    : '7250 --ui-port 7084';
-  document.getElementById('pg-cli-hint').innerHTML =
-    `<span>$</span> ./runtime/target/release/pipeline_web --pipeline ${escHtml(m.id)} --base-port ${portBase}`;
+  const portArgs = m.id === 'grid-arena' ? '--base-port 7350 --ui-port 7085'
+    : m.id === 'order-gateway' ? '--base-port 7300 --ui-port 7083'
+    : m.id === 'medical-pipeline' ? '--base-port 7200 --ui-port 7082'
+    : '--base-port 7250 --ui-port 7084';
+  document.getElementById('pg-cli-cmd').textContent =
+    `./runtime/target/release/pipeline_web --pipeline ${m.id} ${portArgs}`;
 
   const isArena = m.id === 'grid-arena';
   document.getElementById('arena-panel').classList.toggle('hidden', !isArena);
@@ -900,16 +856,15 @@ function resetPlayground() {
     const feed = document.getElementById(`feed-${p.id}`);
     if (feed) {
       feed.innerHTML = m.id === 'grid-arena' && p.id === 'victory'
-        ? '<div class="empty-hint">Proved unreachable (∅) — always 0</div>'
-        : '<div class="empty-hint">Awaiting events…</div>';
+        ? '<div class="empty-hint">Proved unreachable (0)</div>'
+        : '<div class="empty-hint">No events yet.</div>';
     }
   }
   clearHighlights();
   document.getElementById('pg-step-counter').textContent = `0 / ${activeBundle.scenarioTrace.length}`;
   document.getElementById('pg-trace-note').innerHTML =
-    'Press <strong>Play Verified Trace</strong> to replay the authentic outputs recorded by Lean 4 at build time.';
+    'Replay the outputs recorded by Lean 4 during <code>lake exe integration-site</code>.';
 
-  // Reset stateful sandboxes
   arenaPos = { ...DATA.gridArenaBoard.start };
   arenaBump = null;
   wgStore = {};
@@ -918,11 +873,11 @@ function resetPlayground() {
   if (m.id === 'grid-arena') {
     renderArenaBoard();
     document.getElementById('arena-note').innerHTML =
-      'Start at <code>(0,0)</code>. Try wrapping <strong>← Left</strong> or <strong>↑ Up</strong> to test the torus walls, or press arrow keys!';
+      'Start at <code>(0,0)</code>. Try wrapping <strong>Left</strong> or <strong>Up</strong>, or use arrow keys.';
   }
 }
 
-/* ---------- 5x5 Torus Grid Arena (100% Lean Transition Table) ---------- */
+/* 5x5 Torus Grid Arena (Lean transition table) */
 function renderArenaBoard() {
   const b = DATA.gridArenaBoard;
   const mount = document.getElementById('arena-grid');
@@ -942,12 +897,12 @@ function renderArenaBoard() {
       } else if (x === b.flag.x && y === b.flag.y) {
         cell.classList.add('flag');
         icon = '⚑';
-        cell.title = `Goal Flag (${x}, ${y}) — Proved unreachable by you_cant_win`;
+        cell.title = `Goal flag (${x}, ${y}) — unreachable`;
       } else if (isWall(x, y)) {
         cell.classList.add('wall');
         if (arenaBump && arenaBump.x === x && arenaBump.y === y) cell.classList.add('bump');
         icon = '■';
-        cell.title = `Protective Torus Wall at (${x}, ${y})`;
+        cell.title = `Wall at (${x}, ${y})`;
       } else {
         cell.title = `Open tile (${x}, ${y})`;
       }
@@ -970,11 +925,11 @@ function arenaMove(mv) {
     if (out.port === 'hitWall' && out.payload && out.payload.blockedAt) {
       arenaBump = out.payload.blockedAt;
       document.getElementById('arena-note').innerHTML =
-        `<strong>Blocked!</strong> Move <code>${mv}</code> from <code>(${prev.x},${prev.y})</code> hit protective wall <code>(${arenaBump.x},${arenaBump.y})</code>. Player stays at <code>(${arenaPos.x},${arenaPos.y})</code>.`;
+        `Blocked: <code>${mv}</code> from <code>(${prev.x},${prev.y})</code> hit wall <code>(${arenaBump.x},${arenaBump.y})</code>.`;
     } else if (out.port === 'moved') {
       const wrapped = Math.abs(arenaPos.x - prev.x) > 1 || Math.abs(arenaPos.y - prev.y) > 1;
       document.getElementById('arena-note').innerHTML =
-        `<strong>${wrapped ? 'Wrapped across torus edge!' : 'Moved'}</strong> <code>${mv}</code>: <code>(${prev.x},${prev.y}) → (${arenaPos.x},${arenaPos.y})</code>.`;
+        `${wrapped ? 'Wrapped' : 'Moved'} <code>${mv}</code>: <code>(${prev.x},${prev.y}) → (${arenaPos.x},${arenaPos.y})</code>.`;
     }
     emitRoutedOutput(out, 'Lean transition table');
   }
@@ -992,7 +947,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* ---------- Authentic Lean-Executed Scenario Replay ---------- */
+/* Lean-Executed Trace Replay */
 function applyScenarioStep(step) {
   const m = activeBundle.manifest;
   const noteText = step.note ? `${step.note} — ` : '';
@@ -1012,7 +967,7 @@ function applyScenarioStep(step) {
   }
 
   if (step.outputs && step.outputs.length) {
-    for (const out of step.outputs) emitRoutedOutput(out, 'Lean 4 verified trace');
+    for (const out of step.outputs) emitRoutedOutput(out, 'Lean trace');
   } else if (step.kind === 'input' && m.id === 'order-gateway') {
     highlightPath(['og-in', 'og-val', 'og-rtr', 'og-sg-split', 'og-bill', 'og-fulf'], ['oe-1', 'oe-2', 'oe-5', 'oe-6', 'oe-7'], 'azurite');
   } else if (step.kind === 'input' && m.id === 'widget-gadget') {
@@ -1044,7 +999,7 @@ function playLeanScenario() {
   playTimer = setInterval(runOne, 620);
 }
 
-/* ---------- Interactive Custom Input Form (EIP Pipelines) ---------- */
+/* Form & Interactive Browser Sandbox */
 function renderForm(m) {
   document.getElementById('pg-input-type').textContent = m.inputTypeName;
   document.getElementById('btn-custom-drain').classList.toggle('hidden', m.id !== 'order-gateway');
@@ -1124,21 +1079,21 @@ function sendCustomInput(andDrain) {
         payload: { recordId: x.recordId, reason: 'age == 0' },
         highlightNodes: ['mp-in', 'mp-val', 'mp-inv'],
         highlightEdges: ['me-1', 'me-2']
-      }, 'interactive');
+      }, 'sandbox');
     } else if (x.consented && !x.restricted) {
       emitRoutedOutput({
         port: 'publicResearch',
         payload: { recordId: x.recordId, age: x.age, diagnosisCode: x.diagnosisCode },
         highlightNodes: ['mp-in', 'mp-val', 'mp-rtr', 'mp-anon', 'mp-pub'],
         highlightEdges: ['me-1', 'me-3', 'me-4', 'me-6']
-      }, 'interactive');
+      }, 'sandbox');
     } else {
       emitRoutedOutput({
         port: 'hospitalVault',
         payload: { recordId: x.recordId, patientName: x.patientName, consented: x.consented, restricted: x.restricted },
         highlightNodes: ['mp-in', 'mp-val', 'mp-rtr', 'mp-vault'],
         highlightEdges: ['me-1', 'me-3', 'me-5']
-      }, 'interactive');
+      }, 'sandbox');
     }
     return;
   }
@@ -1151,7 +1106,7 @@ function sendCustomInput(andDrain) {
         payload: { orderId: x.orderId, sku: x.sku, kind: x.kind, reason: 'already completed' },
         highlightNodes: ['wg-in', 'wg-split', 'wg-rtr', x.kind === 'widget' ? 'wg-w' : 'wg-g', 'wg-agg', 'wg-dup'],
         highlightEdges: ['we-1', 'we-2', x.kind === 'widget' ? 'we-3' : 'we-4', x.kind === 'widget' ? 'we-5' : 'we-6', 'we-8']
-      }, 'interactive');
+      }, 'sandbox');
     } else {
       if (x.kind === 'widget') { st.widget = true; st.wQty += x.qty; }
       else { st.gadget = true; st.gQty += x.qty; }
@@ -1163,7 +1118,7 @@ function sendCustomInput(andDrain) {
           payload: { orderId: x.orderId, widgetQty: st.wQty, gadgetQty: st.gQty, status: 'confirmed' },
           highlightNodes: ['wg-in', 'wg-split', 'wg-rtr', 'wg-w', 'wg-g', 'wg-agg', 'wg-done'],
           highlightEdges: ['we-1', 'we-2', 'we-3', 'we-4', 'we-5', 'we-6', 'we-7']
-        }, 'interactive');
+        }, 'sandbox');
       } else {
         highlightPath(
           ['wg-in', 'wg-split', 'wg-rtr', x.kind === 'widget' ? 'wg-w' : 'wg-g', 'wg-agg'],
@@ -1171,7 +1126,7 @@ function sendCustomInput(andDrain) {
           'azurite'
         );
         document.getElementById('pg-trace-note').innerHTML =
-          `Buffered <code>${escHtml(x.kind)}</code> for Order <code>#${x.orderId}</code>. Send the matching <code>${x.kind === 'widget' ? 'gadget' : 'widget'}</code> with Order <code>#${x.orderId}</code> to complete!`;
+          `Buffered <code>${escHtml(x.kind)}</code> for order <code>#${x.orderId}</code>. Send the matching <code>${x.kind === 'widget' ? 'gadget' : 'widget'}</code> to complete.`;
       }
     }
     return;
@@ -1184,21 +1139,21 @@ function sendCustomInput(andDrain) {
         payload: { orderId: x.orderId, reason: 'amountCents == 0' },
         highlightNodes: ['og-in', 'og-val', 'og-inv'],
         highlightEdges: ['oe-1', 'oe-3']
-      }, 'interactive');
+      }, 'sandbox');
     } else if (x.risk !== 'standard') {
       emitRoutedOutput({
         port: 'complianceReview',
         payload: { orderId: x.orderId, customerId: x.customerId, risk: x.risk, amountCents: x.amountCents },
         highlightNodes: ['og-in', 'og-val', 'og-rtr', 'og-comp'],
         highlightEdges: ['oe-1', 'oe-2', 'oe-4']
-      }, 'interactive');
+      }, 'sandbox');
     } else {
       ogState.inflight.push({ orderId: x.orderId, part: 'billing', item: x.item, amountCents: x.amountCents });
       ogState.inflight.push({ orderId: x.orderId, part: 'fulfillment', item: x.item, amountCents: x.amountCents });
       updateAsyncControls();
       highlightPath(['og-in', 'og-val', 'og-rtr', 'og-sg-split', 'og-bill', 'og-fulf'], ['oe-1', 'oe-2', 'oe-5', 'oe-6', 'oe-7'], 'azurite');
       document.getElementById('pg-trace-note').innerHTML =
-        `Scattered Order <code>#${x.orderId}</code> to Billing + Fulfillment (<code>${ogState.inflight.length}</code> replies in-flight). Click <strong>Deliver [0]</strong> or <strong>Drain All</strong>.`;
+        `Scattered order <code>#${x.orderId}</code> to billing and fulfillment (<code>${ogState.inflight.length}</code> replies in-flight).`;
       if (andDrain) drainAllInflight();
     }
   }
@@ -1214,7 +1169,7 @@ function deliverNextInflight() {
       payload: { orderId: ev.orderId, reply: ev.part, reason: 'duplicate after completion' },
       highlightNodes: [ev.part === 'billing' ? 'og-bill' : 'og-fulf', 'og-agg', 'og-dup'],
       highlightEdges: [ev.part === 'billing' ? 'oe-8' : 'oe-9', 'oe-11']
-    }, 'interactive');
+    }, 'sandbox');
     return;
   }
   const cur = ogState.received[ev.orderId] || { billing: false, fulfillment: false };
@@ -1227,11 +1182,11 @@ function deliverNextInflight() {
       payload: { orderId: ev.orderId, item: ev.item, amountCents: ev.amountCents, billed: true, fulfilled: true },
       highlightNodes: ['og-bill', 'og-fulf', 'og-agg', 'og-red', 'og-rcpt'],
       highlightEdges: ['oe-8', 'oe-9', 'oe-10', 'oe-12']
-    }, 'interactive');
+    }, 'sandbox');
   } else {
     highlightPath([ev.part === 'billing' ? 'og-bill' : 'og-fulf', 'og-agg'], [ev.part === 'billing' ? 'oe-8' : 'oe-9'], 'azurite');
     document.getElementById('pg-trace-note').innerHTML =
-      `Delivered <code>${ev.part}</code> reply for Order <code>#${ev.orderId}</code>. Waiting for partner reply in Aggregator.`;
+      `Delivered <code>${ev.part}</code> reply for order <code>#${ev.orderId}</code>. Waiting for partner reply.`;
   }
 }
 
@@ -1239,7 +1194,7 @@ function drainAllInflight() {
   while (ogState.inflight.length) deliverNextInflight();
 }
 
-/* ---------- SVG Topology, Ports & Theorems Rendering ---------- */
+/* SVG Topology, Ports & Theorems */
 function renderTopology(topo) {
   const svg = document.getElementById('pg-svg');
   svg.innerHTML = '';
@@ -1247,7 +1202,7 @@ function renderTopology(topo) {
 
   if (topo.sgMist) {
     const b = topo.sgMist;
-    svg.appendChild(svgEl('rect', { class: 'sg-mist', x: b.x, y: b.y, width: b.w, height: b.h, rx: 16 }));
+    svg.appendChild(svgEl('rect', { class: 'sg-mist', x: b.x, y: b.y, width: b.w, height: b.h, rx: 14 }));
     const lbl = svgEl('text', { x: b.x + 14, y: b.y + 18, class: 'node-sub', fill: '#5d5649' });
     lbl.textContent = b.label;
     svg.appendChild(lbl);
@@ -1259,12 +1214,11 @@ function renderTopology(topo) {
     if (!s || !d) continue;
     const mx = (s.x + d.x) / 2;
     const my = (s.y + d.y) / 2 + (e.curveOffset || 0);
-    const path = svgEl('path', {
+    svg.appendChild(svgEl('path', {
       id: `edge-${e.id}`,
       class: 'edge-path',
       d: `M ${s.x} ${s.y} Q ${mx} ${my} ${d.x} ${d.y}`
-    });
-    svg.appendChild(path);
+    }));
     if (e.label) {
       const tx = 0.25 * s.x + 0.5 * mx + 0.25 * d.x;
       const ty = 0.25 * s.y + 0.5 * my + 0.25 * d.y - 6;
@@ -1373,7 +1327,7 @@ function renderTheorems(theorems) {
     card.innerHTML = `
       <div class="thm-hdr">
         <span class="thm-title">${escHtml(t.title)}</span>
-        <span class="thm-badge">${t.verified ? '✓ Kernel Verified' : 'Unverified'}</span>
+        <span class="thm-status">${t.verified ? 'Verified' : 'Unverified'}</span>
       </div>
       ${t.doc ? `<p class="thm-doc">${escHtml(t.doc)}</p>` : ''}
       <pre class="thm-stmt">${escHtml(t.name)} :\n  ${escHtml(t.statement)}</pre>
@@ -1386,7 +1340,7 @@ function copyCode(id, btn) {
   const text = document.getElementById(id).textContent;
   navigator.clipboard?.writeText(text).then(() => {
     const old = btn.textContent;
-    btn.textContent = 'Copied ✓';
+    btn.textContent = 'Copied';
     setTimeout(() => btn.textContent = old, 1400);
   });
 }

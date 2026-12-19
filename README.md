@@ -1,108 +1,111 @@
 # lean-integration
 
-Formally verified **Enterprise Integration Patterns (EIP)** in **Lean 4**, compiled directly into a **single-source Rust multi-port runtime** and a **manifest-driven *Guóhuà* browser simulator** — zero `sorry`, zero custom axioms, zero external Lean dependencies.
+A Lean 4 library for modeling and verifying stateful message-processing pipelines (Enterprise Integration Patterns and general state machines), paired with a generic Rust FFI runtime that runs compiled Lean pipelines over TCP without per-pipeline Rust code.
 
-## Architecture: Pure Library + Spec-Locked Agent Workflow
+No external Lean dependencies. No `sorry`, no custom axioms.
 
-The repository cleanly separates the **reusable Lean library** (`Integration`) from **verified examples** (`Examples`) and the **pipeline-agnostic Rust runtime** (`runtime/`):
+## Layout
 
 ```text
 lean-integration/
-├── Integration.lean               # Pure library exports ONLY (no examples)
+├── Integration.lean               # Library entry point (depends only on Lean core)
 ├── Integration/
-│   ├── Core/                      # Pure zero-dep math: Machine, Laws, Properties
+│   ├── Core/                      # Machine, Laws, Invariant / OutputPred / Conserves
 │   ├── Components/                # Envelope, Channel, KeyedStore
 │   ├── Patterns/                  # Translator, Filter, Router, Splitter, Aggregator, ScatterGather
 │   ├── Compile/                   # Manifest IR, Reflect (`kernelTheorem%`), GenericFFI
 │   └── Tools/                     # HtmlTemplate
-├── Examples/                      # Spec-locked verified examples
+├── Examples/                      # Reference pipelines following the Spec/Pipeline/Proofs split
 │   ├── MedicalPipeline/{Spec,Pipeline,Proofs,Manifest}.lean
 │   ├── WidgetGadgetOrder/{Spec,Pipeline,Proofs,Manifest}.lean
 │   ├── OrderGateway/{Spec,Pipeline,Proofs,Manifest}.lean
 │   ├── GridArena/{Spec,Pipeline,Proofs,Manifest}.lean
-│   ├── Registry.lean              # Exports all 4 examples via the universal 8-symbol C ABI
-│   ├── CheckSpecs.lean            # CI axiom & contract verification gate
+│   ├── Registry.lean              # Universal 8-symbol C ABI export
+│   ├── CheckSpecs.lean            # Axiom and contract check gate
 │   ├── Main.lean                  # `integration-demo`
-│   └── Visualizer.lean            # `integration-viz`
-├── runtime/                       # Single generic Rust FFI runtime & browser simulator
+│   ├── Visualizer.lean            # `integration-viz`
+│   └── SiteGenerator.lean         # `integration-site`
+├── runtime/                       # Pipeline-agnostic Rust FFI runtime and web simulator
 │   ├── build.rs                   # Configurable via LEAN_LAKE_LIB_DIR / LEAN_REGISTRY_LIB / LEAN_INIT_FN
-│   ├── csrc/lean_shim.c           # Universal generic C ABI shim
+│   ├── csrc/lean_shim.c
 │   ├── src/bin/{pipeline_server,pipeline_sim,pipeline_web}.rs
-│   └── web/simulator.html         # 100% manifest-driven Guóhuà browser simulator
+│   └── web/simulator.html
 └── scripts/verify_specs.sh
 ```
 
-See [AGENTS.md](AGENTS.md) for the **human-locked `Spec.lean` vs. agent-editable `Pipeline.lean` / `Proofs.lean`** protocol.
+See [AGENTS.md](AGENTS.md) for the spec-locked workflow (`Spec.lean` frozen by humans; `Pipeline.lean` and `Proofs.lean` editable by coding agents).
 
----
+## Included Examples
 
-## Verified Examples Included
+All four examples compile into the same generic Rust binaries and browser simulator:
 
-All four examples compile through the **exact same generic Rust binary and browser UI**:
-
-| Pipeline ID | Patterns Composed | Kernel-Verified Properties (`0 sorry`) |
+| Pipeline ID | Composition | Verified Properties |
 | :--- | :--- | :--- |
-| `medical-pipeline` | `Filter >>> Router >>> Anonymizer` | Privacy & consent non-leakage, total non-leakage corollary, zero record loss (`Conserves`), single-pass `Bisim` fusion |
-| `widget-gadget` | `Splitter >>> Router >>> (WidgetInv ⊕ₘ GadgetInv) >>> Aggregator` | Exclusive inventory routing, zero line-item loss, strict correlation isolation, at-most-once confirmation |
-| `order-gateway` | `Filter >>> Router >>> Async Scatter-Gather >>> Aggregator >>> Redactor` | Client non-leakage, mandatory compliance escalation, at-most-once client receipt, strict weight conservation |
-| `grid-arena` | Stateful `Machine Move GameOutput` (Bend 2 `#lab` parity) | `you_cant_win` over all `List Move` even with wrap-around edges, `never_emits_victory`, `always_in_bounds`, move conservation |
+| `medical-pipeline` | `Filter >>> Router >>> Anonymizer` | Consent and privacy non-leakage, record conservation, single-pass `Bisim` fusion |
+| `widget-gadget` | `Splitter >>> Router >>> (WidgetInv ⊕ₘ GadgetInv) >>> Aggregator` | Inventory exclusivity, line-item conservation, correlation isolation, at-most-once confirmation |
+| `order-gateway` | `Filter >>> Router >>> Async Scatter-Gather >>> Aggregator >>> Redactor` | Client non-leakage, compliance routing, at-most-once client receipt, weight conservation |
+| `grid-arena` | Stateful `Machine Move GameOutput` (Bend 2 `#lab`) | `you_cant_win` over all `List Move` with wrap-around edges, `never_emits_victory`, bounds safety, move conservation |
 
----
+## Build & Verify
 
-## Quick Start
-
-### 1. Verify All Frozen Specs & Lean Axioms
 ```bash
+# 1. Verify frozen Spec contracts and Lean axioms
 ./scripts/verify_specs.sh
-```
 
-### 2. Build the Lean Static Archives & Generic Rust Runtime
-```bash
+# 2. Build Lean static archives and Rust runtime
 lake build Integration Examples Integration:static Examples:static
 cargo build --manifest-path runtime/Cargo.toml --release
 cargo test --manifest-path runtime/Cargo.toml -- --test-threads=1
 ```
 
-### 3. Run the Live Single-Source Multi-Port Browser Simulator
+## Run the Multi-Port Runtime Locally
+
+Browser simulator (real TCP ingress + per-port TCP egress):
+
 ```bash
-# Clinical Data Anonymization Pipeline (3 real TCP egress ports)
 ./runtime/target/release/pipeline_web --pipeline medical-pipeline --base-port 7200 --ui-port 7082
-
-# Widget & Gadget Composed Message Processor (2 real TCP egress ports)
-./runtime/target/release/pipeline_web --pipeline widget-gadget --base-port 7250 --ui-port 7084
-
-# Order & Payment Integration Gateway (4 real TCP egress ports + Async Scatter-Gather)
-./runtime/target/release/pipeline_web --pipeline order-gateway --base-port 7300 --ui-port 7083
-
-# Bend 2 #lab Parity: Unwinnable Wrap-Around Grid Arena (3 real TCP egress ports)
-./runtime/target/release/pipeline_web --pipeline grid-arena --base-port 7350 --ui-port 7085
+./runtime/target/release/pipeline_web --pipeline widget-gadget    --base-port 7250 --ui-port 7084
+./runtime/target/release/pipeline_web --pipeline order-gateway    --base-port 7300 --ui-port 7083
+./runtime/target/release/pipeline_web --pipeline grid-arena       --base-port 7350 --ui-port 7085
 ```
 
-### 4. Run the Multi-Port CLI Simulator (With Microsecond Timing)
+CLI simulator with per-step FFI and TCP round-trip timing:
+
 ```bash
 ./runtime/target/release/pipeline_sim --spawn-server --pipeline medical-pipeline --base-port 7400
-./runtime/target/release/pipeline_sim --spawn-server --pipeline widget-gadget --base-port 7410
-./runtime/target/release/pipeline_sim --spawn-server --pipeline order-gateway --base-port 7420
-./runtime/target/release/pipeline_sim --spawn-server --pipeline grid-arena --base-port 7430
+./runtime/target/release/pipeline_sim --spawn-server --pipeline widget-gadget    --base-port 7410
+./runtime/target/release/pipeline_sim --spawn-server --pipeline order-gateway    --base-port 7420
+./runtime/target/release/pipeline_sim --spawn-server --pipeline grid-arena       --base-port 7430
 ```
 
-### 5. Generate the Interactive *Guóhuà* Proof Visualizer
+Regenerate static docs (`docs/index.html` data and `docs/integration-report.html`):
+
 ```bash
-lake build integration-viz && lake exe integration-viz
-# Generates docs/integration-report.html
+lake build integration-site && lake exe integration-site
+lake build integration-viz  && lake exe integration-viz
 ```
 
----
+## Using as a Lake Dependency
 
-## Using `lean-integration` in Your Own Project
-1. Add this repository as a Lake dependency in your `lakefile.toml` and import `Integration` (zero example bloat).
-2. Lock your domain contract in `Spec.lean`, compose your pipeline in `Pipeline.lean`, prove the contract in `Proofs.lean`, and declare a single-source `Manifest.lean` using `kernelTheorem%`.
-3. Export your registry using `Integration.Compile.GenericFFI` and point `runtime/build.rs` at your archive via `LEAN_LAKE_LIB_DIR`, `LEAN_REGISTRY_LIB`, and `LEAN_INIT_FN`.
+Add to your `lakefile.toml`:
 
-## Crash-Restart Guarantees & Resilience Roadmap
-- **Stateless pipelines (`medical-pipeline`)** and stateless guards (`restricted_never_to_client`) are **already restart-safe** across arbitrary crashes.
-- **Stateful invariants** (`no_double_receipt`, `conserves_order`) currently assume a continuous or faithfully recovered state trajectory — a naive RAM-wiping restart back to `m.init` can violate them.
-- See [docs/architecture.md#6-crash-restart-semantics--resilient-production-plan](docs/architecture.md#6-crash-restart-semantics--resilient-production-plan) for the explicit `CrashMachine` (`Durable` vs. `Volatile`) Lean formalization plan, verified state-checkpoint codec (`deserialize (serialize d) = some d`), and Kafka EOS / Debezium architecture.
+```toml
+[[require]]
+name = "integration"
+git = "https://github.com/janakact/lean-integration.git"
+rev = "main"
+```
+
+Then `import Integration` in your project. `defaultTargets` builds only `Integration`, skipping `Examples`.
+
+To run your own Lean pipelines through the generic Rust runtime, export your `List PipelineRegistration` with `Integration.Compile.GenericFFI` and point `runtime/build.rs` at your build output via `LEAN_LAKE_LIB_DIR`, `LEAN_REGISTRY_LIB`, and `LEAN_INIT_FN`.
+
+## Scope & Crash-Restart Semantics
+
+- Stateless pipelines (`medical-pipeline`) and stateless guards (`restricted_never_to_client`) hold across process restarts.
+- Stateful invariants (`no_double_receipt`, `conserves_order`) assume continuous or faithfully restored state; wiping memory back to `m.init` on restart is not modeled yet.
+- See [docs/architecture.md](docs/architecture.md#6-crash-restart-semantics--resilient-production-plan) for the planned `CrashMachine` model, verified checkpoint codec, and Kafka EOS deployment notes.
 
 ## License
-Apache-2.0 — see [LICENSE](LICENSE).
+
+Apache-2.0. See [LICENSE](LICENSE).

@@ -60,9 +60,9 @@ theorem compiledGridArena_eq : compiledGridArena.machine = gridArenaMachine := r
 
 def gridArenaManifest : PipelineManifest := {
   id := "grid-arena"
-  title := "Unwinnable Wrap-Around Grid (Bend 2 #lab Parity)"
-  subtitle := "Stateful Torus Game — Proving Bend's `you_cant_win` Law Inside Lean 4"
-  description := "Models Bend 2's iconic #lab game as a stateful Lean 4 Machine on a 5×5 wrap-around grid (start (0,0), flag (4,4)). Even with wrap-around enabled, Lean proves no move sequence can ever reach the flag or emit a victory event."
+  title := "Unwinnable Wrap-Around Grid (Bend 2 #lab)"
+  subtitle := "Stateful Torus Game — Proving Bend's `you_cant_win` Law in Lean 4"
+  description := "Models Bend 2's #lab grid game as a stateful Lean 4 Machine on a 5×5 wrap-around grid (start (0,0), flag (4,4)). With wrap-around enabled, Lean proves no move sequence can reach the flag or emit a victory event."
   specFile := "Examples/GridArena/Spec.lean"
   isStateful := true
   inputTypeName := "Move"

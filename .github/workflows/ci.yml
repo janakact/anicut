@@ -22,8 +22,9 @@ jobs:
 
       - name: Build Lean static archives & demos
         run: |
-          lake build Integration Examples Integration:static Examples:static integration-demo integration-viz
+          lake build Integration Examples Integration:static Examples:static integration-demo integration-viz integration-site
           lake exe integration-demo
+          lake exe integration-site
 
       - name: Build & test Rust single-source runtime
         run: |
