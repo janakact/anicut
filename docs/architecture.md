@@ -119,6 +119,74 @@ Examples/CheckSpecs.lean  ← CI gate asserting all witnesses & printing axioms
 
 ### Trusted Computing Base (TCB) & Current Limitations
 
-- **Verified in Lean (zero `sorry`):** core `Machine` combinators, category/fusion laws, compositional invariants & `Conserves` theorems, all 6 EIP patterns, and all 4 end-to-end `orderGateway` theorems.
-- **Unverified TCB boundary:** Lean 4 compiler/runtime (`libleanshared`), the narrow NDJSON encoder in `OrderGatewayFFI.lean`, the ~115-line C refcount shim (`runtime/csrc/lean_shim.c`), and the Rust FFI wrapper/parser (`runtime/src/ffi.rs`).
-- **Execution assumptions:** Deterministic logical steps with explicit scheduler indices; in-memory state; single-threaded Lean runtime access (multi-threaded Rust callers must synchronize access or initialize Lean threads). Safety and conservation properties hold for all finite schedules; liveness requires fair delivery scheduling.
+- **Verified in Lean (zero `sorry`):** core `Machine` combinators, category/fusion laws, compositional invariants & `Conserves` theorems, all 6 EIP patterns, and all frozen `Spec.lean` contracts (`MedicalPipeline`, `WidgetGadgetOrder`, `OrderGateway`).
+- **Unverified TCB boundary:** Lean 4 compiler/runtime (`libleanshared`), Lean JSON decoders/encoders (`Integration/Compile/GenericFFI.lean`, `Examples/*/Manifest.lean`), the ~135-line generic C refcount shim (`runtime/csrc/lean_shim.c`), and the Rust FFI/network shell (`runtime/src/ffi.rs`, `pipeline_server.rs`, `pipeline_web.rs`).
+- **Execution assumptions:** Deterministic logical steps with explicit scheduler indices; single-threaded Lean actor access (each Rust server/partition runs one dedicated actor thread); in-memory state unless paired with durable replay/checkpointing (see Section 6). Safety and conservation properties hold for all finite schedules; liveness requires fair delivery scheduling.
+
+---
+
+## 6. Crash-Restart Semantics & Resilient Production Plan
+
+### Current Guarantees Across Node Restarts
+
+| Pipeline Class | Restart-Safe Today? | Exact Reason |
+| :--- | :--- | :--- |
+| **Stateless pipelines** (`State = Unit`, e.g. `MedicalPipeline`) | **Yes** | `m.init = ()` always; no volatile state exists to lose. Privacy non-leakage and conservation hold across arbitrary restarts. |
+| **Stateless guards in stateful pipelines** (e.g. `orderGateway_restricted_never_to_client`) | **Yes** | Filter and Router checks depend only on the incoming message, never on prior memory. |
+| **Stateful invariants** (`no_double_receipt`, `conserves_order` in `OrderGateway` / `WidgetGadgetOrder`) | **Only with state recovery** | Current proofs quantify over a single continuous trace `m.trace inputs` from `m.init` and do **not** model a crash that wipes RAM. A naive restart back to `m.init` clears `Aggregator.completed` (allowing duplicate receipts on replay) and clears `Aggregator.pending` / `AsyncBuffer` (losing in-flight orders). |
+
+### Two-Layer Plan for Provably Crash-Resilient Production Deployments
+
+#### Layer 1: Explicit Crash-Restart Formal Model in Lean (`CrashMachine`)
+To let Lean's kernel verify crash resilience directly — rejecting any implementation that puts safety-critical state in volatile RAM — we introduce a **durable vs. volatile state split**:
+
+```lean
+inductive CrashEvent where
+  | crash
+
+/-- Integration machine with explicitly partitioned Durable vs. Volatile state. -/
+structure CrashMachine (I O : Type) where
+  Durable  : Type
+  Volatile : Type
+  initD    : Durable
+  initV    : Volatile
+  step     : Durable → Volatile → I → (Durable × Volatile) × List O
+
+/-- Lift `CrashMachine` to a standard `Machine (I ⊕ CrashEvent) O`:
+    every `.inr .crash` wipes `Volatile` back to `initV` while preserving `Durable`. -/
+def CrashMachine.toMachine {I O : Type} (cm : CrashMachine I O) :
+    Machine (I ⊕ CrashEvent) O where
+  State := cm.Durable × cm.Volatile
+  init  := (cm.initD, cm.initV)
+  step  := fun (d, v) inp =>
+    match inp with
+    | .inl i      => cm.step d v i
+    | .inr .crash => ((d, cm.initV), [])
+```
+
+With `CrashMachine.toMachine`, every existing compositional tool (`Invariant`, `OutputPred`, `Conserves`, `Bisim`) applies immediately over traces containing **arbitrary `.inr .crash` events at any step**:
+- Putting `Aggregator.completed` in `Volatile` makes `no_double_receipt` **unprovable** (Lean rejects the build).
+- Moving `Aggregator.completed` (and pending buffer / WAL) into `Durable` — and proving a verified state codec `deserialize (serialize d) = some d` — guarantees `no_double_receipt` and `conserves_order` across arbitrary crashes and restarts.
+
+#### Layer 2: Resilient Production Runtime (Kafka + Connect + Deterministic Recovery)
+Because every `Machine I O` is pure and deterministic (`Machine.runList_append`), pairing the compiled Lean binary with **Kafka** provides crash recovery with zero DB-specific drivers in Rust:
+
+```text
+Oracle / Postgres  ──► Kafka Connect (Debezium CDC / JDBC Source)
+                                   │  Kafka Ingress Partition (ordered `List I`)
+                                   ▼
+                 Generic Rust + Lean Core (`pipeline_kafka`)
+                 • 1 dedicated Lean actor per partition (scales horizontally)
+                 • Durable state checkpointed to compacted changelog / RocksDB
+                 • Kafka EOS transaction: consume + step + produce + offset commit
+                                   │  Kafka Egress Topics (1 per Manifest port)
+                                   ▼
+Postgres / APIs    ◄── Kafka Connect (JDBC Sink / HTTP Sink)
+```
+
+### Concrete Implementation Roadmap
+
+1. **Verified State Codec (`Integration/Compile/StateCodec.lean`):** Define `serialize : Durable → ByteArray`, `deserialize : ByteArray → Option Durable`, and prove `∀ d, deserialize (serialize d) = some d`; export `lean_pipeline_snapshot` / `lean_pipeline_restore` over the generic C ABI.
+2. **Scalable Durable Store (`Std.HashMap` / Bounded Ledger):** Replace $O(n)$ `KVMap` in `Pipeline.lean` with `Std.HashMap` / `Std.TreeMap` (proved bisimilar via `Bisim` to the simple list spec) and add bounded/TTL retention policies for long-running partitions.
+3. **`CrashMachine` & Crash-Tolerant Patterns (`Integration/Core/Crash.lean`):** Add `CrashMachine`, compositional `CrashConserves` lemmas, and crash-resilient proofs for `Aggregator` and `ScatterGather` under arbitrary `.crash` injections.
+4. **Generic Kafka Runtime (`runtime/src/bin/pipeline_kafka.rs`):** One pipeline-agnostic `rdkafka` binary using Kafka Exactly-Once Semantics (EOS) + compacted state snapshots, keeping zero database drivers or per-pipeline logic in Rust.

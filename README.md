@@ -93,5 +93,10 @@ lake build integration-viz && lake exe integration-viz
 2. Lock your domain contract in `Spec.lean`, compose your pipeline in `Pipeline.lean`, prove the contract in `Proofs.lean`, and declare a single-source `Manifest.lean` using `kernelTheorem%`.
 3. Export your registry using `Integration.Compile.GenericFFI` and point `runtime/build.rs` at your archive via `LEAN_LAKE_LIB_DIR`, `LEAN_REGISTRY_LIB`, and `LEAN_INIT_FN`.
 
+## Crash-Restart Guarantees & Resilience Roadmap
+- **Stateless pipelines (`medical-pipeline`)** and stateless guards (`restricted_never_to_client`) are **already restart-safe** across arbitrary crashes.
+- **Stateful invariants** (`no_double_receipt`, `conserves_order`) currently assume a continuous or faithfully recovered state trajectory — a naive RAM-wiping restart back to `m.init` can violate them.
+- See [docs/architecture.md#6-crash-restart-semantics--resilient-production-plan](docs/architecture.md#6-crash-restart-semantics--resilient-production-plan) for the explicit `CrashMachine` (`Durable` vs. `Volatile`) Lean formalization plan, verified state-checkpoint codec (`deserialize (serialize d) = some d`), and Kafka EOS / Debezium architecture.
+
 ## License
 Apache-2.0 — see [LICENSE](LICENSE).
