@@ -16,6 +16,7 @@ docs/*.mp4
 # React client dependencies & build outputs
 clients/react-ledger-app/node_modules/
 clients/react-ledger-app/dist/
+*.tsbuildinfo
 
 # OS / editor noise
 .DS_Store

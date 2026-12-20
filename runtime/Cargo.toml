@@ -2,6 +2,9 @@
 name = "integration-runtime"
 version = "0.1.0"
 edition = "2021"
-description = "Rust runtime driving the formally verified Lean 4 Enterprise Integration Patterns core via C FFI"
+license = "Apache-2.0"
+description = "Generic multi-port Rust runtime driving formally verified Lean 4 state machines and EIP pipelines via C FFI"
+repository = "https://github.com/janakact/lean-integration"
+homepage = "https://janakact.github.io/lean-integration/"
 
 [dependencies]

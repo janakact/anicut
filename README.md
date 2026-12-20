@@ -1,8 +1,12 @@
 # lean-integration
 
+[![Verify Lean Specs & Rust Runtime](https://github.com/janakact/lean-integration/actions/workflows/ci.yml/badge.svg)](https://github.com/janakact/lean-integration/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+
 A Lean 4 library for modeling and verifying stateful message-processing pipelines (Enterprise Integration Patterns and general state machines), paired with a generic Rust FFI runtime that runs compiled Lean pipelines over TCP without per-pipeline Rust code.
 
-No external Lean dependencies. No `sorry`, no custom axioms.
+- **Interactive Playground & Docs:** https://janakact.github.io/lean-integration/
+- **Zero external Lean dependencies.** Zero `sorry`, zero custom axioms.
 
 ## Layout
 
