@@ -45,3 +45,11 @@ CREATE TABLE IF NOT EXISTS ledger_accounts (
 CREATE INDEX IF NOT EXISTS idx_ledger_accounts_balance
     ON ledger_accounts (balance);
 
+-- Initial pre-funded chart of accounts (175,000 cents = $1,750.00 total)
+INSERT INTO ledger_accounts (account_id, balance) VALUES
+    (0, 100000),  -- Treasury ($1,000.00)
+    (1,  50000),  -- Alice    ($500.00)
+    (2,  25000),  -- Bob      ($250.00)
+    (3,      0)   -- Merchant ($0.00)
+ON CONFLICT (account_id) DO NOTHING;
+

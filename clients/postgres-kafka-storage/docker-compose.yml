@@ -30,6 +30,33 @@ services:
       - "19092:19092"
     volumes:
       - redpanda_data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redpanda-init:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.5
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        rpk topic create ledger.commands ledger.events ledger.db.queries ledger.db.results ledger.storage.journal ledger.storage.restore --brokers redpanda:9092 || true
+
+  zilla:
+    image: ghcr.io/aklivity/zilla:latest
+    depends_on:
+      redpanda-init:
+        condition: service_completed_successfully
+    ports:
+      - "7114:7114"
+    volumes:
+      - ../zilla-gateway/zilla.yaml:/etc/zilla/zilla.yaml:ro
+    command: ["start", "-v", "-e"]
 
 volumes:
   pg_data:

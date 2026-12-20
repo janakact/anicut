@@ -1,0 +1,93 @@
+# Aklivity Zilla Declarative Gateway (`zilla.yaml`)
+# Bridges React (HTTP REST + SSE) directly to Redpanda / Apache Kafka with zero BFF code.
+#
+# Endpoints exposed on http://127.0.0.1:7114 :
+#   POST /api/commands  -> Kafka topic `ledger.commands`  (http-kafka produce)
+#   GET  /api/events    -> Kafka topic `ledger.events`    (sse-kafka live stream)
+name: lean-ledger-zilla-gateway
+
+bindings:
+  north_tcp_server:
+    type: tcp
+    kind: server
+    options:
+      host: 0.0.0.0
+      port: 7114
+    exit: north_http_server
+
+  north_http_server:
+    type: http
+    kind: server
+    options:
+      access-control:
+        policy: cross-origin
+    routes:
+      - when:
+          - headers:
+              :scheme: http
+              :method: POST
+              :path: /api/commands
+        exit: north_http_kafka_mapping
+      - when:
+          - headers:
+              :scheme: http
+              :method: GET
+              :path: /api/events
+        exit: north_sse_server
+
+  north_http_kafka_mapping:
+    type: http-kafka
+    kind: proxy
+    routes:
+      - when:
+          - path: /api/commands
+        exit: south_kafka_cache_client
+        with:
+          capability: produce
+          topic: ledger.commands
+
+  north_sse_server:
+    type: sse
+    kind: server
+    exit: north_sse_kafka_mapping
+
+  north_sse_kafka_mapping:
+    type: sse-kafka
+    kind: proxy
+    routes:
+      - when:
+          - path: /api/events
+        exit: south_kafka_cache_client
+        with:
+          topic: ledger.events
+
+  south_kafka_cache_client:
+    type: kafka
+    kind: cache_client
+    exit: south_kafka_cache_server
+
+  south_kafka_cache_server:
+    type: kafka
+    kind: cache_server
+    options:
+      bootstrap:
+        - ledger.commands
+        - ledger.events
+    exit: south_kafka_client
+
+  south_kafka_client:
+    type: kafka
+    kind: client
+    options:
+      servers:
+        - redpanda:9092
+    exit: south_tcp_client
+
+  south_tcp_client:
+    type: tcp
+    kind: client
+
+telemetry:
+  exporters:
+    stdout_logs_exporter:
+      type: stdout

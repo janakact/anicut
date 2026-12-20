@@ -28,7 +28,9 @@ lean-integration/
 │   ├── Visualizer.lean            # `integration-viz`
 │   └── SiteGenerator.lean         # `integration-site`
 ├── clients/
-│   └── postgres-kafka-storage/    # External PostgreSQL 16 + Kafka storage client & SIGKILL recovery test
+│   ├── postgres-kafka-storage/    # External PostgreSQL 16 + Kafka storage/query workers & tests
+│   ├── zilla-gateway/             # Declarative Zilla HTTP + SSE <-> Kafka gateway (`zilla.yaml`)
+│   └── react-ledger-app/          # Standalone React + TypeScript ledger UI connected via Zilla
 ├── runtime/                       # Pipeline-agnostic Rust FFI runtime and web simulator
 │   ├── build.rs                   # Configurable via LEAN_LAKE_LIB_DIR / LEAN_REGISTRY_LIB / LEAN_INIT_FN
 │   ├── csrc/lean_shim.c
