@@ -10,12 +10,13 @@ No external Lean dependencies. No `sorry`, no custom axioms.
 lean-integration/
 ├── Integration.lean               # Library entry point (depends only on Lean core)
 ├── Integration/
-│   ├── Core/                      # Machine, Laws, Invariant / OutputPred / Conserves
+│   ├── Core/                      # Machine, Laws, Properties, CrashMachine (VerifiedCodec)
 │   ├── Components/                # Envelope, Channel, KeyedStore
 │   ├── Patterns/                  # Translator, Filter, Router, Splitter, Aggregator, ScatterGather
 │   ├── Compile/                   # Manifest IR, Reflect (`kernelTheorem%`), GenericFFI
 │   └── Tools/                     # HtmlTemplate
 ├── Examples/                      # Reference pipelines following the Spec/Pipeline/Proofs split
+│   ├── DoubleEntryLedger/{Spec,Pipeline,Proofs,Manifest}.lean
 │   ├── MedicalPipeline/{Spec,Pipeline,Proofs,Manifest}.lean
 │   ├── WidgetGadgetOrder/{Spec,Pipeline,Proofs,Manifest}.lean
 │   ├── OrderGateway/{Spec,Pipeline,Proofs,Manifest}.lean
@@ -25,6 +26,8 @@ lean-integration/
 │   ├── Main.lean                  # `integration-demo`
 │   ├── Visualizer.lean            # `integration-viz`
 │   └── SiteGenerator.lean         # `integration-site`
+├── clients/
+│   └── postgres-kafka-storage/    # External PostgreSQL 16 + Kafka storage client & SIGKILL recovery test
 ├── runtime/                       # Pipeline-agnostic Rust FFI runtime and web simulator
 │   ├── build.rs                   # Configurable via LEAN_LAKE_LIB_DIR / LEAN_REGISTRY_LIB / LEAN_INIT_FN
 │   ├── csrc/lean_shim.c
@@ -37,10 +40,11 @@ See [AGENTS.md](AGENTS.md) for the spec-locked workflow (`Spec.lean` frozen by h
 
 ## Included Examples
 
-All four examples compile into the same generic Rust binaries and browser simulator:
+All five examples compile into the same generic Rust binaries and browser simulator:
 
 | Pipeline ID | Composition | Verified Properties |
 | :--- | :--- | :--- |
+| `double-entry-ledger` | `crashLift ledgerMachine` + external Postgres/Kafka storage port | Crash-safe global money conservation, lossless `VerifiedCodec` round-trip, no overdraft, idempotent debits, at-most-once two-phase hold settlement, recovery isolation |
 | `medical-pipeline` | `Filter >>> Router >>> Anonymizer` | Consent and privacy non-leakage, record conservation, single-pass `Bisim` fusion |
 | `widget-gadget` | `Splitter >>> Router >>> (WidgetInv ⊕ₘ GadgetInv) >>> Aggregator` | Inventory exclusivity, line-item conservation, correlation isolation, at-most-once confirmation |
 | `order-gateway` | `Filter >>> Router >>> Async Scatter-Gather >>> Aggregator >>> Redactor` | Client non-leakage, compliance routing, at-most-once client receipt, weight conservation |
@@ -65,8 +69,15 @@ Browser simulator (real TCP ingress + per-port TCP egress):
 ```bash
 ./runtime/target/release/pipeline_web --pipeline medical-pipeline --base-port 7200 --ui-port 7082
 ./runtime/target/release/pipeline_web --pipeline widget-gadget    --base-port 7250 --ui-port 7084
-./runtime/target/release/pipeline_web --pipeline order-gateway    --base-port 7300 --ui-port 7083
-./runtime/target/release/pipeline_web --pipeline grid-arena       --base-port 7350 --ui-port 7085
+./runtime/target/release/pipeline_web --pipeline order-gateway       --base-port 7300 --ui-port 7083
+./runtime/target/release/pipeline_web --pipeline grid-arena          --base-port 7350 --ui-port 7085
+./runtime/target/release/pipeline_web --pipeline double-entry-ledger --base-port 7460 --ui-port 7086
+```
+
+External PostgreSQL + Kafka crash-restart recovery test (hard `SIGKILL` against compiled `pipeline_server`):
+
+```bash
+python3 clients/postgres-kafka-storage/test_crash_recovery.py
 ```
 
 CLI simulator with per-step FFI and TCP round-trip timing:

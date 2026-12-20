@@ -3,6 +3,7 @@ import Examples.MedicalPipeline.Manifest
 import Examples.WidgetGadgetOrder.Manifest
 import Examples.OrderGateway.Manifest
 import Examples.GridArena.Manifest
+import Examples.DoubleEntryLedger.Manifest
 
 /-!
 # Example Pipeline Registry (`Examples/Registry.lean`)
@@ -19,8 +20,10 @@ open Examples.MedicalPipeline
 open Examples.WidgetGadgetOrder
 open Examples.OrderGateway
 open Examples.GridArena
+open Examples.DoubleEntryLedger
 
 def allExamples : List PipelineRegistration := [
+  ledgerRegistration,
   orderGatewayRegistration,
   medicalRegistration,
   widgetGadgetRegistration,

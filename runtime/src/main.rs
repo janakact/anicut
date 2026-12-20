@@ -48,6 +48,7 @@ fn main() {
     run_compiled_demo("widget-gadget");
     run_compiled_demo("order-gateway");
     run_compiled_demo("grid-arena");
+    run_compiled_demo("double-entry-ledger");
 }
 
 #[cfg(test)]
@@ -162,5 +163,81 @@ mod tests {
             assert_eq!(outs.len(), 1);
             assert_ne!(outs[0].0, "victory");
         }
+    }
+
+    #[test]
+    fn double_entry_ledger_conserves_money_across_crash_and_restore() {
+        let manifest = get_manifest_json("double-entry-ledger");
+        assert!(manifest.contains("ledger_crash_safe_conservation"));
+        assert!(manifest.contains("ledgerWire_roundtrip"));
+        assert!(!manifest.contains("sorryAx"));
+
+        let mut lp = GenericVerifiedPipeline::new("double-entry-ledger");
+        assert_eq!(lp.weight(9999), 175000);
+
+        // 1. Valid transfer $150 (1 -> 2) emits committed + storageJournal checkpoint
+        let r1 = extract_routed_outputs(&lp.step_json(
+            r#"{"cmd":"transfer","txId":1001,"fromAcct":1,"toAcct":2,"amount":15000}"#,
+        ));
+        assert_eq!(r1.len(), 2);
+        assert_eq!(r1[0].0, "committed");
+        assert_eq!(r1[1].0, "storageJournal");
+        assert_eq!(lp.weight(9999), 175000);
+        assert_eq!(lp.weight(1), 35000);
+        assert_eq!(lp.weight(2), 40000);
+
+        // 2. Duplicate replay blocked
+        let r_dup = extract_routed_outputs(&lp.step_json(
+            r#"{"cmd":"transfer","txId":1001,"fromAcct":1,"toAcct":2,"amount":15000}"#,
+        ));
+        assert_eq!(r_dup[0].0, "rejected");
+        assert!(r_dup[0].1.contains("duplicateTx"));
+
+        // 3. Overdraft blocked
+        let r_ov = extract_routed_outputs(&lp.step_json(
+            r#"{"cmd":"transfer","txId":1002,"fromAcct":1,"toAcct":2,"amount":99900}"#,
+        ));
+        assert_eq!(r_ov[0].0, "rejected");
+        assert!(r_ov[0].1.contains("insufficientFunds"));
+
+        // 4. Two-phase hold $100 (1 -> 3)
+        let r_h = extract_routed_outputs(&lp.step_json(
+            r#"{"cmd":"hold","txId":2001,"fromAcct":1,"toAcct":3,"amount":10000}"#,
+        ));
+        assert_eq!(r_h[0].0, "pendingHold");
+        assert_eq!(r_h[1].0, "storageJournal");
+        assert_eq!(lp.inflight(), 1);
+        assert_eq!(lp.weight(9999), 175000);
+
+        // 5. Unexpected crash wipes RAM and blocks client commands while recovering
+        let r_cr = extract_routed_outputs(&lp.step_json(r#"{"cmd":"crash"}"#));
+        assert_eq!(r_cr[0].0, "storageJournal");
+        assert!(r_cr[0].1.contains("crashed"));
+        assert_eq!(lp.weight(9999), 175000);
+
+        let r_blk = extract_routed_outputs(&lp.step_json(
+            r#"{"cmd":"transfer","txId":1003,"fromAcct":2,"toAcct":3,"amount":5000}"#,
+        ));
+        assert_eq!(r_blk[0].0, "rejected");
+        assert!(r_blk[0].1.contains("blockedRecovering"));
+
+        // 6. Restore from persisted wire checkpoint & settle pre-crash hold #2001
+        let r_res = extract_routed_outputs(&lp.step_json(r#"{"cmd":"restoreLog"}"#));
+        assert_eq!(r_res[0].0, "storageJournal");
+        assert!(r_res[0].1.contains("\"ok\":true"));
+        assert_eq!(lp.inflight(), 1);
+        assert_eq!(lp.weight(1), 25000);
+
+        let r_post = extract_routed_outputs(&lp.step_json(r#"{"cmd":"postHold","txId":2001}"#));
+        assert_eq!(r_post[0].0, "committed");
+        assert!(r_post[0].1.contains("holdPosted"));
+        assert_eq!(lp.weight(3), 10000);
+        assert_eq!(lp.weight(9999), 175000);
+        assert_eq!(lp.inflight(), 0);
+
+        // 7. Re-posting hold #2001 rejected
+        let r_post2 = extract_routed_outputs(&lp.step_json(r#"{"cmd":"postHold","txId":2001}"#));
+        assert_eq!(r_post2[0].0, "rejected");
+        assert_eq!(lp.weight(9999), 175000);
     }
 }

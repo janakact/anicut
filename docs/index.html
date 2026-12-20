@@ -321,6 +321,8 @@
 
   /* Egress Ports */
   .ports-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .ports-grid.grid-2x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 680px) { .ports-grid.grid-2x2 { grid-template-columns: 1fr; } }
   .port-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 7px;
     padding: 11px 13px; border-top: 2.5px solid var(--border);
@@ -573,7 +575,7 @@
           <!-- Generic Form (EIP Pipelines) -->
           <div class="panel" id="input-panel">
             <h4>
-              Send <span id="pg-input-type">Input</span>
+              <span>Send <span id="pg-input-type">Input</span></span>
               <span class="muted-mono">Browser Sandbox</span>
             </h4>
             <div class="presets" id="pg-presets"></div>
@@ -742,7 +744,7 @@ lake build integration-viz  && lake exe integration-viz</pre>
 <script>
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DATA = window.LEAN_INTEGRATION_SITE_DATA;
-const PREFERRED_ORDER = ['grid-arena', 'order-gateway', 'medical-pipeline', 'widget-gadget'];
+const PREFERRED_ORDER = ['double-entry-ledger', 'grid-arena', 'order-gateway', 'medical-pipeline', 'widget-gadget'];
 
 let pipelines = [];
 let activeBundle = null;
@@ -754,6 +756,7 @@ let arenaPos = { x: 0, y: 0 };
 let arenaBump = null;
 let wgStore = {};
 let ogState = { inflight: [], completed: {}, received: {} };
+let dlState = null;
 
 function svgEl(tag, attrs = {}) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -798,7 +801,8 @@ function renderTabs() {
     btn.type = 'button';
     btn.className = 'tab';
     btn.dataset.pid = m.id;
-    const shortName = m.id === 'grid-arena' ? 'Grid Arena (Bend 2)'
+    const shortName = m.id === 'double-entry-ledger' ? 'Double-Entry Ledger'
+      : m.id === 'grid-arena' ? 'Grid Arena (Bend 2)'
       : m.id === 'order-gateway' ? 'Order Scatter-Gather'
       : m.id === 'medical-pipeline' ? 'Clinical Privacy'
       : m.id === 'widget-gadget' ? 'Widget & Gadget'
@@ -821,7 +825,8 @@ function selectPipeline(pid) {
   document.getElementById('pg-meta').textContent =
     `${m.specFile} · ${m.isStateful ? 'stateful' : 'stateless'} · ${vCount}/${m.theorems.length} verified`;
 
-  const portArgs = m.id === 'grid-arena' ? '--base-port 7350 --ui-port 7085'
+  const portArgs = m.id === 'double-entry-ledger' ? '--base-port 7460 --ui-port 7086'
+    : m.id === 'grid-arena' ? '--base-port 7350 --ui-port 7085'
     : m.id === 'order-gateway' ? '--base-port 7300 --ui-port 7083'
     : m.id === 'medical-pipeline' ? '--base-port 7200 --ui-port 7082'
     : '--base-port 7250 --ui-port 7084';
@@ -869,6 +874,13 @@ function resetPlayground() {
   arenaBump = null;
   wgStore = {};
   ogState = { inflight: [], completed: {}, received: {} };
+  dlState = {
+    status: 'ready',
+    accounts: { 0: 100000, 1: 50000, 2: 25000, 3: 0 },
+    pending: [],
+    seen: new Set(),
+    durable: null
+  };
   updateAsyncControls();
   if (m.id === 'grid-arena') {
     renderArenaBoard();
@@ -1071,6 +1083,119 @@ function sendCustomInput(andDrain) {
   stopPlayTimer();
   const m = activeBundle.manifest;
   const x = readFormObj();
+
+  if (m.id === 'double-entry-ledger') {
+    const snap = () => ({
+      accounts: { ...dlState.accounts },
+      pending: dlState.pending.map(h => ({ ...h })),
+      seen: [...dlState.seen]
+    });
+    const total = () =>
+      Object.values(dlState.accounts).reduce((a, b) => a + b, 0) +
+      dlState.pending.reduce((a, h) => a + h.amount, 0);
+
+    if (x.cmd === 'crash') {
+      dlState.status = 'recovering';
+      dlState.accounts = { 0: 100000, 1: 50000, 2: 25000, 3: 0 };
+      dlState.pending = [];
+      dlState.seen = new Set();
+      emitRoutedOutput({
+        port: 'storageJournal',
+        payload: { kind: 'crashed', status: 'recovering', detail: 'volatile RAM wiped; awaiting checkpoint replay' },
+        highlightNodes: ['dl-in', 'dl-rec', 'dl-store'],
+        highlightEdges: ['de-1']
+      }, 'sandbox');
+      return;
+    }
+    if (x.cmd === 'restoreLog') {
+      if (dlState.durable) {
+        dlState.accounts = { ...dlState.durable.accounts };
+        dlState.pending = dlState.durable.pending.map(h => ({ ...h }));
+        dlState.seen = new Set(dlState.durable.seen);
+      }
+      dlState.status = 'ready';
+      emitRoutedOutput({
+        port: 'storageJournal',
+        payload: { kind: 'restored', ok: true, status: 'ready', totalMoney: total(), pendingCount: dlState.pending.length, seenCount: dlState.seen.size },
+        highlightNodes: ['dl-in', 'dl-rec', 'dl-core', 'dl-store'],
+        highlightEdges: ['de-1', 'de-3', 'de-8']
+      }, 'sandbox');
+      return;
+    }
+    if (dlState.status === 'recovering') {
+      emitRoutedOutput({
+        port: 'rejected',
+        payload: { kind: 'blockedRecovering', detail: 'process recovering from crash; awaiting storage restore' },
+        highlightNodes: ['dl-in', 'dl-rec', 'dl-rej'],
+        highlightEdges: ['de-1', 'de-2']
+      }, 'sandbox');
+      return;
+    }
+    const persist = () => {
+      dlState.durable = snap();
+      emitRoutedOutput({
+        port: 'storageJournal',
+        payload: { kind: 'checkpoint', totalMoney: total(), pendingCount: dlState.pending.length, seenCount: dlState.seen.size },
+        highlightNodes: ['dl-core', 'dl-store'],
+        highlightEdges: ['de-8']
+      }, 'sandbox');
+    };
+    if (x.cmd === 'transfer') {
+      if (dlState.seen.has(x.txId)) {
+        emitRoutedOutput({ port: 'rejected', payload: { kind: 'rejected', txId: x.txId, reason: 'duplicateTx' }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-rej'], highlightEdges: ['de-1', 'de-3', 'de-4'] }, 'sandbox');
+      } else if (x.amount === 0 || x.fromAcct === x.toAcct || dlState.accounts[x.fromAcct] === undefined || dlState.accounts[x.toAcct] === undefined) {
+        emitRoutedOutput({ port: 'rejected', payload: { kind: 'rejected', txId: x.txId, reason: 'invalidCommand' }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-rej'], highlightEdges: ['de-1', 'de-3', 'de-4'] }, 'sandbox');
+      } else if (dlState.accounts[x.fromAcct] < x.amount) {
+        emitRoutedOutput({ port: 'rejected', payload: { kind: 'rejected', txId: x.txId, reason: 'insufficientFunds' }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-rej'], highlightEdges: ['de-1', 'de-3', 'de-4'] }, 'sandbox');
+      } else {
+        dlState.accounts[x.fromAcct] -= x.amount;
+        dlState.accounts[x.toAcct] += x.amount;
+        dlState.seen.add(x.txId);
+        emitRoutedOutput({ port: 'committed', payload: { kind: 'posted', txId: x.txId, fromAcct: x.fromAcct, toAcct: x.toAcct, amount: x.amount, totalMoney: total() }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-core', 'dl-commit'], highlightEdges: ['de-1', 'de-3', 'de-5', 'de-6'] }, 'sandbox');
+        persist();
+      }
+      return;
+    }
+    if (x.cmd === 'hold') {
+      if (dlState.seen.has(x.txId)) {
+        emitRoutedOutput({ port: 'rejected', payload: { kind: 'rejected', txId: x.txId, reason: 'duplicateTx' }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-rej'], highlightEdges: ['de-1', 'de-3', 'de-4'] }, 'sandbox');
+      } else if (x.amount === 0 || x.fromAcct === x.toAcct || dlState.accounts[x.fromAcct] === undefined || dlState.accounts[x.toAcct] === undefined) {
+        emitRoutedOutput({ port: 'rejected', payload: { kind: 'rejected', txId: x.txId, reason: 'invalidCommand' }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-rej'], highlightEdges: ['de-1', 'de-3', 'de-4'] }, 'sandbox');
+      } else if (dlState.accounts[x.fromAcct] < x.amount) {
+        emitRoutedOutput({ port: 'rejected', payload: { kind: 'rejected', txId: x.txId, reason: 'insufficientFunds' }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-rej'], highlightEdges: ['de-1', 'de-3', 'de-4'] }, 'sandbox');
+      } else {
+        dlState.accounts[x.fromAcct] -= x.amount;
+        dlState.pending.push({ holdId: x.txId, fromAcct: x.fromAcct, toAcct: x.toAcct, amount: x.amount });
+        dlState.seen.add(x.txId);
+        emitRoutedOutput({ port: 'pendingHold', payload: { kind: 'holdPlaced', holdId: x.txId, fromAcct: x.fromAcct, toAcct: x.toAcct, amount: x.amount, totalMoney: total() }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-core', 'dl-hold'], highlightEdges: ['de-1', 'de-3', 'de-5', 'de-7'] }, 'sandbox');
+        persist();
+      }
+      return;
+    }
+    if (x.cmd === 'postHold' || x.cmd === 'voidHold') {
+      const idx = dlState.pending.findIndex(h => h.holdId === x.txId);
+      if (idx === -1) {
+        emitRoutedOutput({ port: 'rejected', payload: { kind: 'rejected', txId: x.txId, reason: 'invalidCommand', detail: 'pending hold not found' }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-rej'], highlightEdges: ['de-1', 'de-3', 'de-4'] }, 'sandbox');
+      } else {
+        const [h] = dlState.pending.splice(idx, 1);
+        const target = x.cmd === 'postHold' ? h.toAcct : h.fromAcct;
+        dlState.accounts[target] += h.amount;
+        emitRoutedOutput({ port: 'committed', payload: { kind: x.cmd === 'postHold' ? 'holdPosted' : 'holdVoided', holdId: h.holdId, fromAcct: h.fromAcct, toAcct: h.toAcct, amount: h.amount, totalMoney: total() }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-core', 'dl-commit'], highlightEdges: ['de-1', 'de-3', 'de-5', 'de-6'] }, 'sandbox');
+        persist();
+      }
+      return;
+    }
+    if (x.cmd === 'openAccount') {
+      if (dlState.accounts[x.fromAcct] !== undefined) {
+        emitRoutedOutput({ port: 'rejected', payload: { kind: 'rejected', txId: x.fromAcct, reason: 'invalidCommand', detail: 'account exists' }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-rej'], highlightEdges: ['de-1', 'de-3', 'de-4'] }, 'sandbox');
+      } else {
+        dlState.accounts[x.fromAcct] = 0;
+        emitRoutedOutput({ port: 'committed', payload: { kind: 'accountOpened', acctId: x.fromAcct, totalMoney: total() }, highlightNodes: ['dl-in', 'dl-rec', 'dl-guard', 'dl-core', 'dl-commit'], highlightEdges: ['de-1', 'de-3', 'de-5', 'de-6'] }, 'sandbox');
+        persist();
+      }
+      return;
+    }
+  }
 
   if (m.id === 'medical-pipeline') {
     if (x.age === 0) {
@@ -1285,6 +1410,7 @@ function highlightPath(nodes, edges, accent) {
 
 function renderPorts(ports) {
   const mount = document.getElementById('pg-ports');
+  mount.classList.toggle('grid-2x2', ports.length === 4);
   mount.innerHTML = '';
   for (const p of ports) {
     const card = document.createElement('div');
