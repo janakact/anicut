@@ -10,13 +10,14 @@ No external Lean dependencies. No `sorry`, no custom axioms.
 lean-integration/
 ├── Integration.lean               # Library entry point (depends only on Lean core)
 ├── Integration/
-│   ├── Core/                      # Machine, Laws, Properties, CrashMachine (VerifiedCodec)
+│   ├── Core/                      # Machine, Laws, Properties, CrashMachine, DbPort (TrustedDb)
 │   ├── Components/                # Envelope, Channel, KeyedStore
 │   ├── Patterns/                  # Translator, Filter, Router, Splitter, Aggregator, ScatterGather
 │   ├── Compile/                   # Manifest IR, Reflect (`kernelTheorem%`), GenericFFI
 │   └── Tools/                     # HtmlTemplate
 ├── Examples/                      # Reference pipelines following the Spec/Pipeline/Proofs split
 │   ├── DoubleEntryLedger/{Spec,Pipeline,Proofs,Manifest}.lean
+│   ├── DbBackedLedger/{Spec,Pipeline,Proofs,Manifest}.lean
 │   ├── MedicalPipeline/{Spec,Pipeline,Proofs,Manifest}.lean
 │   ├── WidgetGadgetOrder/{Spec,Pipeline,Proofs,Manifest}.lean
 │   ├── OrderGateway/{Spec,Pipeline,Proofs,Manifest}.lean
@@ -40,11 +41,12 @@ See [AGENTS.md](AGENTS.md) for the spec-locked workflow (`Spec.lean` frozen by h
 
 ## Included Examples
 
-All five examples compile into the same generic Rust binaries and browser simulator:
+All six examples compile into the same generic Rust binaries and browser simulator:
 
 | Pipeline ID | Composition | Verified Properties |
 | :--- | :--- | :--- |
 | `double-entry-ledger` | `crashLift ledgerMachine` + external Postgres/Kafka storage port | Crash-safe global money conservation, lossless `VerifiedCodec` round-trip, no overdraft, idempotent debits, at-most-once two-phase hold settlement, recovery isolation |
+| `db-backed-ledger` | `connectDb 2 dbLedgerApp pg` (`DbQuery → DbResult`, 0 balances in RAM) | External PostgreSQL balance conservation, no overdraft, pushed-down SQL read-query soundness & faithfulness, TOCTOU concurrency guard |
 | `medical-pipeline` | `Filter >>> Router >>> Anonymizer` | Consent and privacy non-leakage, record conservation, single-pass `Bisim` fusion |
 | `widget-gadget` | `Splitter >>> Router >>> (WidgetInv ⊕ₘ GadgetInv) >>> Aggregator` | Inventory exclusivity, line-item conservation, correlation isolation, at-most-once confirmation |
 | `order-gateway` | `Filter >>> Router >>> Async Scatter-Gather >>> Aggregator >>> Redactor` | Client non-leakage, compliance routing, at-most-once client receipt, weight conservation |

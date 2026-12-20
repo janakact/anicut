@@ -28,9 +28,20 @@ CREATE TABLE IF NOT EXISTS ledger_checkpoints (
 );
 
 CREATE TABLE IF NOT EXISTS kafka_consumer_offsets (
-    topic           TEXT NOT NULL,
-    partition_id    INTEGER NOT NULL,
+    topic            TEXT NOT NULL,
+    partition_id     INTEGER NOT NULL,
     committed_offset BIGINT NOT NULL,
-    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (topic, partition_id)
 );
+
+-- Indexed account table for Tier-2 (`DbQuery -> DbResult`) SQL query pushdown.
+CREATE TABLE IF NOT EXISTS ledger_accounts (
+    account_id  BIGINT PRIMARY KEY,
+    balance     BIGINT NOT NULL CHECK (balance >= 0),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ledger_accounts_balance
+    ON ledger_accounts (balance);
+

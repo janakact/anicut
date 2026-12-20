@@ -2,6 +2,7 @@ import Integration.Core.Machine
 import Integration.Core.Laws
 import Integration.Core.Properties
 import Integration.Core.CrashMachine
+import Integration.Core.DbPort
 import Integration.Components.Envelope
 import Integration.Components.Channel
 import Integration.Components.KeyedStore

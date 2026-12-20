@@ -8,5 +8,7 @@ import Examples.GridArena
 import Examples.GridArena.Manifest
 import Examples.DoubleEntryLedger
 import Examples.DoubleEntryLedger.Manifest
+import Examples.DbBackedLedger
+import Examples.DbBackedLedger.Manifest
 import Examples.Registry
 import Examples.CheckSpecs

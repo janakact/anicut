@@ -744,7 +744,7 @@ lake build integration-viz  && lake exe integration-viz</pre>
 <script>
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DATA = window.LEAN_INTEGRATION_SITE_DATA;
-const PREFERRED_ORDER = ['double-entry-ledger', 'grid-arena', 'order-gateway', 'medical-pipeline', 'widget-gadget'];
+const PREFERRED_ORDER = ['double-entry-ledger', 'db-backed-ledger', 'grid-arena', 'order-gateway', 'medical-pipeline', 'widget-gadget'];
 
 let pipelines = [];
 let activeBundle = null;
@@ -757,6 +757,7 @@ let arenaBump = null;
 let wgStore = {};
 let ogState = { inflight: [], completed: {}, received: {} };
 let dlState = null;
+let dblState = null;
 
 function svgEl(tag, attrs = {}) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -802,6 +803,7 @@ function renderTabs() {
     btn.className = 'tab';
     btn.dataset.pid = m.id;
     const shortName = m.id === 'double-entry-ledger' ? 'Double-Entry Ledger'
+      : m.id === 'db-backed-ledger' ? 'DB-Backed Ledger (DbPort)'
       : m.id === 'grid-arena' ? 'Grid Arena (Bend 2)'
       : m.id === 'order-gateway' ? 'Order Scatter-Gather'
       : m.id === 'medical-pipeline' ? 'Clinical Privacy'
@@ -826,6 +828,7 @@ function selectPipeline(pid) {
     `${m.specFile} · ${m.isStateful ? 'stateful' : 'stateless'} · ${vCount}/${m.theorems.length} verified`;
 
   const portArgs = m.id === 'double-entry-ledger' ? '--base-port 7460 --ui-port 7086'
+    : m.id === 'db-backed-ledger' ? '--base-port 7470 --ui-port 7087'
     : m.id === 'grid-arena' ? '--base-port 7350 --ui-port 7085'
     : m.id === 'order-gateway' ? '--base-port 7300 --ui-port 7083'
     : m.id === 'medical-pipeline' ? '--base-port 7200 --ui-port 7082'
@@ -881,6 +884,7 @@ function resetPlayground() {
     seen: new Set(),
     durable: null
   };
+  dblState = { pending: null };
   updateAsyncControls();
   if (m.id === 'grid-arena') {
     renderArenaBoard();
@@ -1083,6 +1087,55 @@ function sendCustomInput(andDrain) {
   stopPlayTimer();
   const m = activeBundle.manifest;
   const x = readFormObj();
+
+  if (m.id === 'db-backed-ledger') {
+    if (x.kind === 'transfer' || x.kind === 'queryBalanceAbove' || x.kind === 'queryAllAccounts') {
+      if (dblState.pending) {
+        emitRoutedOutput({ port: 'rejected', payload: { kind: 'busy', detail: 'awaiting PostgreSQL reply for in-flight operation' }, highlightNodes: ['dbl-in', 'dbl-lock', 'dbl-rej'], highlightEdges: ['dbe-1', 'dbe-2'] }, 'sandbox');
+        return;
+      }
+      if (x.kind === 'transfer') {
+        if (x.amount === 0 || x.fromAcct === x.toAcct) {
+          emitRoutedOutput({ port: 'rejected', payload: { kind: 'transferRejected', reason: 'amount must be > 0 and accounts distinct' }, highlightNodes: ['dbl-in', 'dbl-lock', 'dbl-core', 'dbl-rej'], highlightEdges: ['dbe-1', 'dbe-3', 'dbe-4'] }, 'sandbox');
+        } else {
+          dblState.pending = { type: 'awaitingBalances', fromAcct: x.fromAcct, toAcct: x.toAcct, amount: x.amount };
+          emitRoutedOutput({ port: 'dbQuery', payload: { op: 'getPair', k1: x.fromAcct, k2: x.toAcct }, highlightNodes: ['dbl-in', 'dbl-lock', 'dbl-core', 'dbl-db'], highlightEdges: ['dbe-1', 'dbe-3', 'dbe-5'] }, 'sandbox');
+        }
+      } else if (x.kind === 'queryBalanceAbove') {
+        dblState.pending = { type: 'awaitingQuery', query: { type: 'balanceAbove', minBal: x.fromAcct } };
+        emitRoutedOutput({ port: 'dbQuery', payload: { op: 'query', query: { type: 'balanceAbove', minBal: x.fromAcct } }, highlightNodes: ['dbl-in', 'dbl-lock', 'dbl-core', 'dbl-db'], highlightEdges: ['dbe-1', 'dbe-3', 'dbe-5'] }, 'sandbox');
+      } else {
+        dblState.pending = { type: 'awaitingQuery', query: { type: 'allAccounts' } };
+        emitRoutedOutput({ port: 'dbQuery', payload: { op: 'query', query: { type: 'allAccounts' } }, highlightNodes: ['dbl-in', 'dbl-lock', 'dbl-core', 'dbl-db'], highlightEdges: ['dbe-1', 'dbe-3', 'dbe-5'] }, 'sandbox');
+      }
+      return;
+    }
+    if (x.kind === 'dbFoundPair' && dblState.pending?.type === 'awaitingBalances') {
+      const p = dblState.pending;
+      if (p.amount <= x.amount) {
+        dblState.pending = { type: 'awaitingCommit', fromAcct: p.fromAcct, toAcct: p.toAcct, amount: p.amount };
+        emitRoutedOutput({ port: 'dbQuery', payload: { op: 'tx', ops: [{ op: 'put', accountId: p.fromAcct, balance: x.amount - p.amount }, { op: 'put', accountId: p.toAcct, balance: x.b2 + p.amount }] }, highlightNodes: ['dbl-in', 'dbl-lock', 'dbl-core', 'dbl-db'], highlightEdges: ['dbe-1', 'dbe-3', 'dbe-5'] }, 'sandbox');
+      } else {
+        dblState.pending = null;
+        emitRoutedOutput({ port: 'rejected', payload: { kind: 'transferRejected', reason: 'insufficient funds in PostgreSQL' }, highlightNodes: ['dbl-in', 'dbl-lock', 'dbl-core', 'dbl-rej'], highlightEdges: ['dbe-1', 'dbe-3', 'dbe-4'] }, 'sandbox');
+      }
+      return;
+    }
+    if (x.kind === 'dbCommitted' && dblState.pending?.type === 'awaitingCommit') {
+      const p = dblState.pending;
+      dblState.pending = null;
+      emitRoutedOutput({ port: 'clientOut', payload: { kind: 'transferPosted', fromAcct: p.fromAcct, toAcct: p.toAcct, amount: p.amount }, highlightNodes: ['dbl-in', 'dbl-lock', 'dbl-core', 'dbl-out'], highlightEdges: ['dbe-1', 'dbe-3', 'dbe-6'] }, 'sandbox');
+      return;
+    }
+    if (x.kind === 'dbRows' && dblState.pending?.type === 'awaitingQuery') {
+      const q = dblState.pending.query;
+      dblState.pending = null;
+      emitRoutedOutput({ port: 'clientOut', payload: { kind: 'queryResult', query: q, rows: [{ accountId: 0, balance: 100000 }, { accountId: 2, balance: 40000 }] }, highlightNodes: ['dbl-in', 'dbl-lock', 'dbl-core', 'dbl-out'], highlightEdges: ['dbe-1', 'dbe-3', 'dbe-6'] }, 'sandbox');
+      return;
+    }
+    dblState.pending = null;
+    return;
+  }
 
   if (m.id === 'double-entry-ledger') {
     const snap = () => ({

@@ -49,6 +49,7 @@ fn main() {
     run_compiled_demo("order-gateway");
     run_compiled_demo("grid-arena");
     run_compiled_demo("double-entry-ledger");
+    run_compiled_demo("db-backed-ledger");
 }
 
 #[cfg(test)]
@@ -239,5 +240,61 @@ mod tests {
         let r_post2 = extract_routed_outputs(&lp.step_json(r#"{"cmd":"postHold","txId":2001}"#));
         assert_eq!(r_post2[0].0, "rejected");
         assert_eq!(lp.weight(9999), 175000);
+    }
+
+    #[test]
+    fn db_backed_ledger_protocol_and_toctou_guard() {
+        let manifest = get_manifest_json("db-backed-ledger");
+        assert!(manifest.contains("dbLedger_conservation"));
+        assert!(manifest.contains("dbLedger_query_above_sound"));
+        assert!(!manifest.contains("sorryAx"));
+
+        let mut lp = GenericVerifiedPipeline::new("db-backed-ledger");
+
+        // 1. Transfer emits DbQuery.getPair and sets busy lock
+        let r1 = extract_routed_outputs(&lp.step_json(
+            r#"{"kind":"transfer","fromAcct":1,"toAcct":2,"amount":15000}"#,
+        ));
+        assert_eq!(r1.len(), 1);
+        assert_eq!(r1[0].0, "dbQuery");
+        assert!(r1[0].1.contains("\"op\":\"getPair\""));
+        assert_eq!(lp.inflight(), 1);
+
+        // 2. Concurrent transfer while awaiting DB is blocked by TOCTOU guard
+        let r_busy = extract_routed_outputs(&lp.step_json(
+            r#"{"kind":"transfer","fromAcct":1,"toAcct":3,"amount":5000}"#,
+        ));
+        assert_eq!(r_busy.len(), 1);
+        assert_eq!(r_busy[0].0, "rejected");
+        assert!(r_busy[0].1.contains("\"kind\":\"busy\""));
+
+        // 3. External DB replies with balances -> Lean emits atomic DbQuery.tx
+        let r_tx = extract_routed_outputs(&lp.step_json(
+            r#"{"kind":"dbFoundPair","b1":50000,"b2":25000}"#,
+        ));
+        assert_eq!(r_tx.len(), 1);
+        assert_eq!(r_tx[0].0, "dbQuery");
+        assert!(r_tx[0].1.contains("\"op\":\"tx\""));
+
+        // 4. External DB confirms commit -> Lean emits transferPosted and unlocks
+        let r_done = extract_routed_outputs(&lp.step_json(r#"{"kind":"dbCommitted","ok":true}"#));
+        assert_eq!(r_done.len(), 1);
+        assert_eq!(r_done[0].0, "clientOut");
+        assert!(r_done[0].1.contains("transferPosted"));
+        assert_eq!(lp.inflight(), 0);
+
+        // 5. Read query pushdown -> DbQuery.query -> dbRows -> clientOut queryResult
+        let r_q = extract_routed_outputs(&lp.step_json(
+            r#"{"kind":"queryBalanceAbove","minBal":30000}"#,
+        ));
+        assert_eq!(r_q[0].0, "dbQuery");
+        assert!(r_q[0].1.contains("balanceAbove"));
+
+        let r_rows = extract_routed_outputs(&lp.step_json(
+            r#"{"kind":"dbRows","rows":[[0,100000],[2,40000]]}"#,
+        ));
+        assert_eq!(r_rows[0].0, "clientOut");
+        assert!(r_rows[0].1.contains("queryResult"));
+        assert_eq!(lp.inflight(), 0);
     }
 }

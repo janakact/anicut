@@ -31,5 +31,7 @@ jobs:
           cargo build --manifest-path runtime/Cargo.toml --release
           cargo test --manifest-path runtime/Cargo.toml -- --test-threads=1
 
-      - name: Verify external storage SIGKILL crash-recovery
-        run: python3 clients/postgres-kafka-storage/test_crash_recovery.py
+      - name: Verify external storage SIGKILL crash-recovery & DbPort SQL pushdown
+        run: |
+          python3 clients/postgres-kafka-storage/test_crash_recovery.py
+          python3 clients/postgres-kafka-storage/test_db_port.py

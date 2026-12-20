@@ -4,6 +4,7 @@ import Examples.WidgetGadgetOrder.Manifest
 import Examples.OrderGateway.Manifest
 import Examples.GridArena.Manifest
 import Examples.DoubleEntryLedger.Manifest
+import Examples.DbBackedLedger.Manifest
 
 /-!
 # Example Pipeline Registry (`Examples/Registry.lean`)
@@ -21,9 +22,11 @@ open Examples.WidgetGadgetOrder
 open Examples.OrderGateway
 open Examples.GridArena
 open Examples.DoubleEntryLedger
+open Examples.DbBackedLedger
 
 def allExamples : List PipelineRegistration := [
   ledgerRegistration,
+  dbLedgerRegistration,
   orderGatewayRegistration,
   medicalRegistration,
   widgetGadgetRegistration,
