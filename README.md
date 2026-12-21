@@ -1,4 +1,4 @@
-# anicut
+# <img src="docs/assets/anicut-logo.svg" width="32" height="32" align="absmiddle" alt="anicut logo" /> anicut
 
 [![Verify Lean Specs & Rust Runtime](https://github.com/janakact/anicut/actions/workflows/ci.yml/badge.svg)](https://github.com/janakact/anicut/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)

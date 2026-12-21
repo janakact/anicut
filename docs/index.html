@@ -5,25 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>anicut — Formally verified stateful backends in Lean 4, compiled to Rust.</title>
 <meta name="description" content="anicut — Formally verified stateful backends in Lean 4, compiled to Rust." />
+<link rel="icon" type="image/svg+xml" href="assets/anicut-logo.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --paper: #f4efe3;
-    --paper-deep: #ece4d2;
-    --card: #faf6eb;
-    --card-hi: #fffdf7;
-    --ink: #201d18;
-    --ink-soft: #5a5347;
-    --ink-faint: #8a8170;
-    --border: #d8ceb7;
-    --border-strong: #c0b398;
-    --azurite: #24577c;
-    --jade: #286a52;
-    --ochre: #9a6922;
-    --vermilion: #a8372a;
-    --plum: #6b4c7a;
+    --paper: #eef2e7;
+    --paper-deep: #e1e9d7;
+    --card: #f6f9f1;
+    --card-hi: #fbfdf8;
+    --ink: #17231b;
+    --ink-soft: #44574a;
+    --ink-faint: #6f8375;
+    --border: #c8d6bf;
+    --border-strong: #a7bc9d;
+    --azurite: #1d5d6e;
+    --jade: #1e6b48;
+    --jade-deep: #164e36;
+    --ochre: #966b22;
+    --vermilion: #a83c2c;
+    --plum: #5d4d78;
     --serif: 'Noto Serif', Georgia, 'Times New Roman', serif;
     --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -33,14 +35,17 @@
   html { scroll-behavior: smooth; }
   body {
     margin: 0;
-    background: var(--paper);
+    background:
+      radial-gradient(ellipse at 14% 0%, rgba(124, 174, 137, 0.14) 0%, transparent 48%),
+      radial-gradient(ellipse at 88% 8%, rgba(86, 152, 156, 0.11) 0%, transparent 46%),
+      var(--paper);
     color: var(--ink);
     font-family: var(--sans);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
   }
 
-  a { color: var(--azurite); text-decoration: none; }
+  a { color: var(--jade); text-decoration: none; }
   a:hover { text-decoration: underline; }
   code {
     font-family: var(--mono);
@@ -53,25 +58,24 @@
   /* Navigation */
   .nav {
     position: sticky; top: 0; z-index: 50;
-    background: rgba(244, 239, 227, 0.95);
+    background: rgba(238, 242, 231, 0.94);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
   }
   .nav-inner {
-    max-width: 1220px; margin: 0 auto; padding: 13px 24px;
+    max-width: 1220px; margin: 0 auto; padding: 12px 24px;
     display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   }
   .brand {
     display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700;
   }
   .brand:hover { text-decoration: none; }
-  .seal {
-    width: 26px; height: 26px; border-radius: 4px;
-    background: var(--vermilion); color: #faf6eb;
-    font-family: var(--serif); font-size: 13.5px; font-weight: 700;
-    display: inline-flex; align-items: center; justify-content: center;
+  .brand-logo {
+    width: 30px; height: 30px; border-radius: 6px;
+    display: block; flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(22, 78, 54, 0.18);
   }
-  .brand-name { font-family: var(--serif); font-size: 17px; letter-spacing: -0.01em; }
+  .brand-name { font-family: var(--serif); font-size: 18px; letter-spacing: -0.015em; color: var(--ink); }
   .nav-links { display: flex; align-items: center; gap: 22px; font-size: 13.8px; font-weight: 500; flex-wrap: wrap; }
   .nav-links a { color: var(--ink-soft); }
   .nav-links a:hover { color: var(--ink); text-decoration: none; }
@@ -117,10 +121,10 @@
     cursor: pointer; transition: background 0.14s, border-color 0.14s;
   }
   .btn:hover { background: var(--card-hi); border-color: var(--ink-soft); text-decoration: none; }
-  .btn-primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-  .btn-primary:hover { background: #363128; border-color: #363128; color: var(--paper); }
+  .btn-primary { background: var(--jade-deep); border-color: var(--jade-deep); color: #f6f9f1; }
+  .btn-primary:hover { background: var(--jade); border-color: var(--jade); color: #fff; }
   .btn-jade { background: var(--jade); border-color: var(--jade); color: #fff; }
-  .btn-jade:hover { background: #1e5440; border-color: #1e5440; color: #fff; }
+  .btn-jade:hover { background: var(--jade-deep); border-color: var(--jade-deep); color: #fff; }
   .btn-sm { padding: 6px 11px; font-size: 12.5px; }
 
   .hero-snippet {
@@ -175,7 +179,7 @@
     display: inline-flex; align-items: center; gap: 7px;
   }
   .tab:hover { color: var(--ink); background: var(--paper-deep); }
-  .tab.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tab.active { background: var(--jade-deep); color: #f6f9f1; border-color: var(--jade-deep); }
   .tab .tab-count { font-family: var(--mono); font-size: 11px; opacity: 0.72; }
 
   .pg-header {
@@ -223,9 +227,9 @@
   }
   .cell.wall {
     background: repeating-linear-gradient(
-      -45deg, #e5dac5, #e5dac5 5px, #d7c9ae 5px, #d7c9ae 10px
+      -45deg, #d7e2cf, #d7e2cf 5px, #c5d4bc 5px, #c5d4bc 10px
     );
-    border-color: #b7a688;
+    border-color: #9cb292;
   }
   .cell.wall.bump {
     background: rgba(168, 55, 42, 0.24);
@@ -275,29 +279,29 @@
 
   .cli-bar {
     margin-top: 12px; padding: 9px 12px; border-radius: 6px;
-    background: #1f1d19; color: #dcd5c5; font-family: var(--mono); font-size: 11.5px;
+    background: #15211a; color: #d8e5d8; font-family: var(--mono); font-size: 11.5px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
   .cli-bar code { background: none; color: inherit; padding: 0; font-size: inherit; word-break: break-all; }
 
-  /* Guohua SVG */
+  /* Topology SVG */
   .graph-panel svg { width: 100%; height: 300px; display: block; }
   .node-group { cursor: pointer; }
   .node-halo { fill: transparent; stroke: transparent; stroke-width: 2; transition: all 0.2s; }
   .node-glyph { stroke: var(--paper); stroke-width: 2; opacity: 0.92; transition: all 0.2s; }
   .node-inner { fill: var(--paper); }
-  .kind-source .node-glyph { fill: #3f392f; }
-  .kind-filter .node-glyph { fill: #3b5a78; }
-  .kind-router .node-glyph { fill: #6b4c7a; }
-  .kind-translator .node-glyph { fill: #376b5a; }
-  .kind-splitter .node-glyph { fill: #2b6f7a; }
-  .kind-stateful .node-glyph { fill: #845a35; }
-  .kind-sink .node-glyph { fill: #5e574b; }
+  .kind-source .node-glyph { fill: #284234; }
+  .kind-filter .node-glyph { fill: #1d5d6e; }
+  .kind-router .node-glyph { fill: #5d4d78; }
+  .kind-translator .node-glyph { fill: #1e6b48; }
+  .kind-splitter .node-glyph { fill: #206b6a; }
+  .kind-stateful .node-glyph { fill: #7f5d28; }
+  .kind-sink .node-glyph { fill: #495d50; }
   .node-title { fill: var(--ink); font-family: var(--serif); font-size: 14px; font-weight: 700; }
   .node-sub { fill: var(--ink-soft); font-family: var(--mono); font-size: 11px; }
-  .edge-path { fill: none; stroke: #bfb39c; stroke-width: 2.2; stroke-linecap: round; transition: stroke 0.2s, stroke-width 0.2s; }
-  .edge-label { fill: #6e6555; font-size: 11.5px; font-style: italic; }
-  .sg-mist { fill: rgba(36, 87, 124, 0.035); stroke: rgba(95, 88, 76, 0.28); stroke-width: 1.4; stroke-dasharray: 5 6; }
+  .edge-path { fill: none; stroke: #adbfa6; stroke-width: 2.2; stroke-linecap: round; transition: stroke 0.2s, stroke-width 0.2s; }
+  .edge-label { fill: #526758; font-size: 11.5px; font-style: italic; }
+  .sg-mist { fill: rgba(29, 93, 110, 0.04); stroke: rgba(72, 95, 80, 0.28); stroke-width: 1.4; stroke-dasharray: 5 6; }
 
   .lit-jade .node-glyph { fill: var(--jade) !important; }
   .lit-jade .node-halo { fill: rgba(40, 106, 82, 0.18); stroke: var(--jade); }
@@ -337,11 +341,11 @@
   .port-badge { font-family: var(--mono); font-size: 11px; padding: 1px 7px; border-radius: 4px; background: var(--paper-deep); color: var(--ink); }
   .port-feed {
     height: 114px; overflow-y: auto; font-family: var(--mono); font-size: 11px;
-    background: var(--card-hi); border: 1px solid #e6decb; border-radius: 5px; padding: 6px 7px;
+    background: var(--card-hi); border: 1px solid #d7e2cf; border-radius: 5px; padding: 6px 7px;
     display: flex; flex-direction: column; gap: 5px;
   }
   .evt {
-    padding: 5px 7px; border-radius: 4px; background: #f6f1e4;
+    padding: 5px 7px; border-radius: 4px; background: #edf3e7;
     border-left: 2.5px solid var(--jade); word-break: break-word; line-height: 1.35;
   }
   .evt.acc-plum { border-left-color: var(--plum); }
@@ -408,7 +412,7 @@
   .code-card h4 { margin: 0 0 9px; font-family: var(--serif); font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
   pre.code {
     margin: 0; padding: 12px 13px; border-radius: 6px;
-    background: #1f1d19; color: #ece5d5;
+    background: #15211a; color: #e2ece0;
     font-family: var(--mono); font-size: 11.8px; line-height: 1.55; overflow-x: auto;
   }
   .copy-btn {
@@ -428,7 +432,7 @@
 <nav class="nav">
   <div class="nav-inner">
     <a class="brand" href="#top">
-      <span class="seal">證</span>
+      <img class="brand-logo" src="assets/anicut-logo.svg" width="30" height="30" alt="anicut logo" />
       <span class="brand-name">anicut</span>
     </a>
     <div class="nav-links">
@@ -472,8 +476,8 @@
       </div>
 
       <figure class="artwork" style="margin:0">
-        <img src="assets/guohua-workflow.jpg" alt="Specification in Lean, proof verification, and compiled Rust deployment" />
-        <figcaption>Spec.lean → Proofs.lean → static Lean archive linked into Rust</figcaption>
+        <img src="assets/anicut-landscape.jpg" alt="Ancient Sri Lankan stone anicut channeling reservoir water into stepped emerald paddy fields" />
+        <figcaption>Like a stone anicut channeling reservoir water into controlled canals — Spec.lean → Proofs.lean → Rust</figcaption>
       </figure>
     </div>
   </section>
