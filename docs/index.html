@@ -700,7 +700,18 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>Quick Start</h2>
-        <p>Verify the Lean contracts, link the Rust runtime, and run any pipeline over real TCP sockets.</p>
+        <p>Start with a single prompt in your AI coding agent, or build and run locally over real TCP sockets.</p>
+      </div>
+
+      <div class="code-card" style="margin-bottom:16px; border-left:4px solid var(--jade); background:var(--card-hi);">
+        <h4>
+          <span>Prompt Quick Start · Paste into Claude Code, Cursor, Antigravity, or Codex</span>
+          <span style="display:flex;gap:8px;align-items:center;">
+            <a class="copy-btn" href="llms.txt" target="_blank" rel="noopener" style="text-decoration:none;">Open llms.txt ↗</a>
+            <button class="copy-btn" type="button" onclick="copyCode('qs-prompt', this)">Copy Prompt</button>
+          </span>
+        </h4>
+        <pre class="code" id="qs-prompt" style="white-space:pre-wrap;">Using anicut (https://janakact.github.io/anicut/llms.txt), build a formally verified backend for: &lt;your spec prompt here&gt;</pre>
       </div>
 
       <div class="qs-grid">
@@ -736,6 +747,7 @@ lake build anicut-viz  && lake exe anicut-viz</pre>
   <div class="wrap foot-inner">
     <div><strong>anicut</strong> · Apache-2.0</div>
     <div style="display:flex;gap:18px;flex-wrap:wrap">
+      <a href="llms.txt" target="_blank" rel="noopener">llms.txt</a>
       <a href="https://github.com/janakact/anicut" target="_blank" rel="noopener">GitHub</a>
       <a href="https://github.com/janakact/anicut/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
       <a href="https://github.com/janakact/anicut/blob/main/docs/architecture.md" target="_blank" rel="noopener">Architecture</a>

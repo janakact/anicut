@@ -1,0 +1,175 @@
+# anicut — Agent Quick-Start Guide (`llms.txt`)
+
+> **anicut — Formally verified stateful backends in Lean 4, compiled to Rust.**
+> Repository: https://github.com/janakact/anicut
+> Playground & Docs: https://janakact.github.io/anicut/
+> License: Apache-2.0 · Zero external Lean dependencies · Zero `sorry`
+
+---
+
+## How to Use This Document (For AI Coding Agents)
+
+When a user asks you:
+
+> *"Using anicut (https://janakact.github.io/anicut/llms.txt), build \<their backend spec\>"*
+
+follow this exact **Spec-First, Proof-Checked** workflow. Never skip the human spec-lock step, and never introduce `sorry`, `admit`, or custom `axiom` declarations.
+
+---
+
+## 1. Setup
+
+Clone `anicut` (requires Lean 4 / `elan` + Rust / `cargo`):
+
+```bash
+git clone https://github.com/janakact/anicut.git
+cd anicut
+```
+
+Or depend on it from another Lean 4 project in `lakefile.toml`:
+
+```toml
+[[require]]
+name = "anicut"
+git = "https://github.com/janakact/anicut.git"
+rev = "v0.1.0"
+```
+
+---
+
+## 2. The Spec-Locked Workflow (4 Files per Backend)
+
+Create a new directory `Examples/<AppName>/` with four files:
+
+| File | Owner | Role |
+|---|---|---|
+| `Examples/<AppName>/Spec.lean` | **Human-locked** | Domain types, initial constants, and a `structure Verified<AppName>` stating every required invariant & theorem. **Draft this first and ask the user to approve/freeze it before editing implementation.** Once locked, NEVER modify `Spec.lean`. |
+| `Examples/<AppName>/Pipeline.lean` | Agent / Engineer | Pure stateful `Machine I O` implementation built with `Anicut` combinators (`CrashMachine`, `DbPort`, `Router`, `Filter`, `Aggregator`, etc.). |
+| `Examples/<AppName>/Proofs.lean` | Agent / Engineer | Lemmas and a `def verified<AppName> : Verified<AppName>` discharging every theorem field with **0 `sorry`** and **0 custom axioms**. |
+| `Examples/<AppName>/Manifest.lean` | Agent / Engineer | Single-source JSON codec, input schema, topology graph, `kernelTheorem%` proof metadata, and `PipelineRegistration` for the generic Rust runtime. |
+
+Then register the new backend in:
+- `Examples/CheckSpecs.lean` (add `example : Verified<AppName> := verified<AppName>` and `#print axioms ...`)
+- `Examples/Registry.lean` (add `<appName>Registration` to `allExamples`)
+- `Examples.lean` (import the new modules)
+
+**Never modify `runtime/` for an individual backend.** The Rust TCP runtime (`anicut-runtime`) is completely generic and discovers every Lean backend automatically via the 8-symbol C ABI exported by `Examples/Registry.lean`.
+
+---
+
+## 3. Core `Anicut` API Reference
+
+Import `Anicut` (or individual modules under `Anicut.*`):
+
+### 3.1 Deterministic Stateful Machine (`Anicut.Core.Machine`)
+
+```lean
+structure Machine (I O : Type) where
+  State : Type
+  init  : State
+  step  : State → I → State × List O
+
+-- Execute a finite input trace from `init`:
+def Machine.trace (m : Machine I O) (inputs : List I) : m.State × List O
+```
+
+Combinators in `Anicut.Core.Machine` & `Anicut.Patterns.*`:
+- `Machine.id`, `Machine.lift`, `Machine.liftMany`, `Machine.seq`, `Machine.sum`, `Machine.dimap`, `Machine.loopScheduled`
+- `Anicut.Patterns`: `Translator`, `Filter`, `Router`, `Splitter`, `Aggregator`, `ScatterGather`
+- `Anicut.Core.Properties`: `Invariant`, `Conserves`, `NeverEmits`, compositional proof lemmas
+
+### 3.2 Crash-Restart & External Storage Port (`Anicut.Core.CrashMachine`)
+
+Use when state must survive unexpected process `SIGKILL` restarts via an external PostgreSQL / Kafka storage client:
+
+```lean
+structure VerifiedCodec (D W : Type) where
+  encode    : D → W
+  decode    : W → Option D
+  roundtrip : ∀ d, decode (encode d) = some d
+
+def crashLift {I O W : Type} (m : Machine I O)
+    (codec : VerifiedCodec m.State W)
+    (validate : m.State → Bool) :
+    Machine (CrashInput I W) (CrashOutput O W)
+```
+
+- On `.crash`, volatile RAM resets to `m.init` and `status := .recovering` (domain commands are blocked until restored).
+- On `.restoreBlob blob`, the core decodes `blob` AND checks `validate s = true` (rejecting tampered checkpoints).
+- Any inductive invariant on `m` lifts to arbitrary crash/restart interleavings.
+
+### 3.3 Assume-Guarantee External SQL Port (`Anicut.Core.DbPort`)
+
+Use when state lives in PostgreSQL (zero balances/records in RAM) and you want formal proofs over both atomic writes and pushed-down SQL read queries:
+
+```lean
+inductive DbQuery (K V Q : Type) where
+  | get (key : K) | getPair (k1 k2 : K) | tx (ops : List (DbOp K V)) | query (q : Q)
+
+inductive DbResult (K V : Type) where
+  | found (val : Option V) | foundPair (v1 v2 : Option V)
+  | committed (ok : Bool)  | rows (entries : List (K × V))
+
+structure TrustedDb (K V Q : Type) [DecidableEq K] (evalQuery : Q → K → V → Bool)
+```
+
+Quantify theorems universally over `∀ (pg : TrustedDb K V Q evalQuery)` using `connectDb`. At runtime, only the Lean app machine compiles to Rust; PostgreSQL + Kafka fulfills the `dbQuery` / `dbResult` ports externally.
+
+### 3.4 Kernel-Checked Proof Metadata (`Anicut.Compile.Reflect`)
+
+In `Manifest.lean`, attach real Lean kernel theorem signatures & axiom audits to your UI/runtime manifest:
+
+```lean
+kernelTheorem% Examples.MyApp.my_theorem "Human-readable title" "Description"
+```
+
+---
+
+## 4. Reference Examples to Copy as Templates
+
+| Need | Copy This Template |
+|---|---|
+| Stateless filtering / privacy / redaction | `Examples/MedicalPipeline/` |
+| Split → Route → Aggregate correlation | `Examples/WidgetGadgetOrder/` |
+| Async Scatter-Gather + deduplication | `Examples/OrderGateway/` |
+| Discrete game / state-space impossibility law | `Examples/GridArena/` |
+| Crash-safe stateful ledger (`CrashMachine` + `VerifiedCodec`) | `Examples/DoubleEntryLedger/` |
+| SQL-backed stateful service (`DbPort` + `TrustedDb` + SQL read pushdown) | `Examples/DbBackedLedger/` |
+
+External client stack templates live under `clients/`:
+- `clients/postgres-kafka-storage/` — PostgreSQL 16 + Redpanda (Kafka) + Zilla Docker Compose & Python storage/query bridges
+- `clients/zilla-gateway/zilla.yaml` — Declarative HTTP + SSE ↔ Kafka edge gateway
+- `clients/react-ledger-app/` — Standalone Vite + React 19 + TypeScript UI
+
+---
+
+## 5. Required Verification Gate (Must Pass Before Finishing)
+
+Every command below MUST exit with code `0` and **zero `sorry` / non-standard axiom warnings**:
+
+```bash
+./scripts/verify_specs.sh
+lake build Anicut:static Examples:static
+cargo test --manifest-path runtime/Cargo.toml -- --test-threads=1
+```
+
+To run the compiled native Rust multi-port TCP server for your new backend:
+
+```bash
+cargo run --manifest-path runtime/Cargo.toml --release --bin pipeline_server -- --pipeline <your-pipeline-id> --base-port 7400
+```
+
+To regenerate the static docs & playground data (`docs/data/site-data.{js,json}`):
+
+```bash
+lake build anicut-site && lake exe anicut-site
+```
+
+---
+
+## 6. Hard Agent Rules
+
+1. **Draft `Spec.lean` first and confirm with the user** before locking it; never weaken a locked spec to make a proof easier.
+2. **Zero `sorry`, zero `admit`, zero custom `axiom`** — only standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+3. **Keep `Anicut/` dependency-free** (Lean core only) and **`runtime/` pipeline-agnostic**.
+4. **Externalize all I/O** (Postgres, Kafka, HTTP/Zilla, React) as external clients talking to the compiled Rust TCP ports.

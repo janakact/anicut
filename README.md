@@ -8,9 +8,20 @@
 Write domain invariants as human-locked Lean 4 specs (`Spec.lean`), let engineers or AI agents implement stateful machines and discharge proofs (`0 sorry`), and compile the verified core directly into a generic multi-port Rust TCP runtime — with PostgreSQL, Kafka/Redpanda, Aklivity Zilla, and React plugged in externally as clients.
 
 - **Interactive Playground & Docs:** https://janakact.github.io/anicut/
+- **Agent Quick-Start (`llms.txt`):** https://janakact.github.io/anicut/llms.txt
 - **Zero external Lean dependencies.** Zero `sorry`, zero custom axioms.
 
 *(Named after the anicut — a weir built across a stream to control, guard, and conserve flow.)*
+
+## Prompt Quick Start (AI Coding Agents)
+
+Paste this into your AI coding agent (Claude Code, Cursor, Antigravity, Codex, etc.):
+
+```text
+Using anicut (https://janakact.github.io/anicut/llms.txt), build a formally verified backend for: <your spec prompt here>
+```
+
+Your agent will draft `Spec.lean` for you to review and freeze, implement the stateful machine and Lean 4 proofs (`0 sorry`), and compile it straight into the generic Rust TCP runtime.
 
 ## Layout
 
