@@ -1,16 +1,16 @@
-import Integration.Compile.Manifest
+import Anicut.Compile.Manifest
 
 /-!
-# Reusable Generic C FFI Helpers (`Integration/Compile/GenericFFI.lean`)
+# Reusable Generic C FFI Helpers (`Anicut/Compile/GenericFFI.lean`)
 
 Library-level helpers enabling any downstream Lean 4 project to export a registry of
-compiled `PipelineRegistration`s to the generic Rust runtime (`lean-integration-runtime`)
+compiled `PipelineRegistration`s to the generic Rust runtime (`anicut-runtime`)
 without duplicating serialization or ABI boilerplate.
 -/
 
-namespace Integration.Compile.GenericFFI
+namespace Anicut.Compile.GenericFFI
 
-open Integration.Compile
+open Anicut.Compile
 
 def findOrDefault (reg : List PipelineRegistration) (fallback : PipelineRegistration)
     (pid : String) : PipelineRegistration :=
@@ -62,4 +62,4 @@ def inflightCount (lp : LivePipeline) : UInt64 :=
 def stateWeight (lp : LivePipeline) (targetId : UInt64) : UInt64 :=
   (lp.weightOf lp.state targetId.toNat).toUInt64
 
-end Integration.Compile.GenericFFI
+end Anicut.Compile.GenericFFI

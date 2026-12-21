@@ -1,6 +1,6 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
-import Integration.Components.Envelope
+import Anicut.Core.Machine
+import Anicut.Core.Properties
+import Anicut.Components.Envelope
 
 /-!
 # Order & Payment Integration Gateway — Frozen Specification (`Spec.lean`)
@@ -12,8 +12,8 @@ declared in `VerifiedOrderGateway` with zero `sorry` and zero custom axioms.
 
 namespace Examples.OrderGateway
 
-open Integration.Core
-open Integration.Components
+open Anicut.Core
+open Anicut.Components
 
 /-! ### Domain Types -/
 

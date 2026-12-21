@@ -1,4 +1,4 @@
-import Integration.Compile.GenericFFI
+import Anicut.Compile.GenericFFI
 import Examples.MedicalPipeline.Manifest
 import Examples.WidgetGadgetOrder.Manifest
 import Examples.OrderGateway.Manifest
@@ -15,8 +15,8 @@ Registers all formally verified example pipelines and exports the universal
 
 namespace Examples.Registry
 
-open Integration.Compile
-open Integration.Compile.GenericFFI
+open Anicut.Compile
+open Anicut.Compile.GenericFFI
 open Examples.MedicalPipeline
 open Examples.WidgetGadgetOrder
 open Examples.OrderGateway

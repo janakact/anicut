@@ -11,7 +11,7 @@ external PostgreSQL + Kafka client via `DbQuery` / `DbResult`.
 
 namespace Examples.DbBackedLedger
 
-open Integration.Core
+open Anicut.Core
 
 /-- Tiny volatile RAM state: only tracks whether a single DB round-trip is in flight. -/
 inductive PendingDbOp where

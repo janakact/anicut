@@ -1,6 +1,6 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
-import Integration.Components.Envelope
+import Anicut.Core.Machine
+import Anicut.Core.Properties
+import Anicut.Components.Envelope
 
 /-!
 # EIP Pattern 4: Splitter (Class 4 — Multi-Output `List`-Kleisli Morphism)
@@ -12,10 +12,10 @@ Includes both:
   0-based `seqIndex`, and `seqSize`.
 -/
 
-namespace Integration.Patterns
+namespace Anicut.Patterns
 
-open Integration.Core
-open Integration.Components
+open Anicut.Core
+open Anicut.Components
 
 /-- Generic Splitter: lifts a decomposition `decompose : M → List F` into a stateless machine. -/
 def splitter {M F : Type} (decompose : M → List F) : Machine M F :=
@@ -120,4 +120,4 @@ theorem envelopeSplitter_conserves (K : Type) {P Q : Type} (decompose : P → Li
   rw [hmap]
   exact hpres e.payload
 
-end Integration.Patterns
+end Anicut.Patterns

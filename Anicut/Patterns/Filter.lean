@@ -1,5 +1,5 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
+import Anicut.Core.Machine
+import Anicut.Core.Properties
 
 /-!
 # EIP Pattern 2: Message Filter (Class 3 — Exclusive Choice Morphism)
@@ -12,9 +12,9 @@ A `lossyFilter` variant that drops failing messages is also included as a negati
 example to prove that silent dropping violates conservation.
 -/
 
-namespace Integration.Patterns
+namespace Anicut.Patterns
 
-open Integration.Core
+open Anicut.Core
 
 /-- Explicit outcome of a Message Filter so discarded messages remain accountable. -/
 inductive FilterOutcome (M : Type) where
@@ -82,4 +82,4 @@ theorem lossyFilter_not_conserves {M : Type} (pred : M → Bool) (μ : M → Nat
   simp at hstep
   omega
 
-end Integration.Patterns
+end Anicut.Patterns

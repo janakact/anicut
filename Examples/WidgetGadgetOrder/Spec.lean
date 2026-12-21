@@ -1,7 +1,7 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
-import Integration.Components.Envelope
-import Integration.Patterns.Aggregator
+import Anicut.Core.Machine
+import Anicut.Core.Properties
+import Anicut.Components.Envelope
+import Anicut.Patterns.Aggregator
 
 /-!
 # Widget & Gadget Order (Composed Message Processor) — Frozen Specification (`Spec.lean`)
@@ -13,9 +13,9 @@ declared in `VerifiedWidgetGadgetProcessor` with zero `sorry` and zero custom ax
 
 namespace Examples.WidgetGadgetOrder
 
-open Integration.Core
-open Integration.Components
-open Integration.Patterns
+open Anicut.Core
+open Anicut.Components
+open Anicut.Patterns
 
 /-! ### Domain Types (Hohpe & Woolf Classic Widget & Gadget Scenario) -/
 

@@ -1,4 +1,4 @@
-import Integration.Core.Properties
+import Anicut.Core.Properties
 
 /-!
 # Algebraic Message & Envelope Types (EIP Class 1)
@@ -9,7 +9,7 @@ Defines typed message wrappers used across correlation-based patterns:
 - Indicator weight functions for proving per-key and per-payload information conservation.
 -/
 
-namespace Integration.Components
+namespace Anicut.Components
 
 /-- A message carrying an explicit correlation identifier `corrId : K` and payload `P`. -/
 structure Envelope (K P : Type) where
@@ -37,4 +37,4 @@ def envelopeKeyWeight {K P : Type} [BEq K] (target : K) (e : Envelope K P) : Nat
 def fragmentKeyWeight {K P : Type} [BEq K] (target : K) (f : Fragment K P) : Nat :=
   keyIndicator target f.corrId
 
-end Integration.Components
+end Anicut.Components

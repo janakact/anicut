@@ -66,13 +66,13 @@ Bold patterns are implemented and verified in Milestone 1.
 
 ## 5. Single-Source Rust Runtime & Universal C FFI Bridge
 
-Every verified Lean 4 pipeline exports ONE uniform 8-symbol C ABI (`Integration/Compile/GenericFFI.lean` + `Examples/Registry.lean`) linked into a pipeline-agnostic Rust runtime (`runtime/`):
+Every verified Lean 4 pipeline exports ONE uniform 8-symbol C ABI (`Anicut/Compile/GenericFFI.lean` + `Examples/Registry.lean`) linked into a pipeline-agnostic Rust runtime (`runtime/`):
 
 ```text
 Lean 4 Pure Library (`Integration`) + Verified Examples (`Examples/Registry.lean`)
         │  Universal C ABI (`pipeline_manifest_json`, `pipeline_new`, `pipeline_step_json`, ...)
         ▼
-libintegration_Examples.a + libintegration_Integration.a
+libintegration_Examples.a + libintegration_Anicut.a
         │  Thin generic C refcount shim (`runtime/csrc/lean_shim.c`)
         ▼
 Pipeline-Agnostic Rust Runtime (`pipeline_server`, `pipeline_sim`, `pipeline_web`)
@@ -87,7 +87,7 @@ Dynamic N real TCP egress ports + live SSE browser console + kernel-verified the
 ./scripts/verify_specs.sh
 
 # 2. Build the Lean static libraries for C FFI
-lake build Integration:static Examples:static
+lake build Anicut:static Examples:static
 
 # 3. Compile and test the generic Rust runtime across all 3 compiled pipelines
 cargo build --manifest-path runtime/Cargo.toml --release
@@ -97,7 +97,7 @@ cargo test --manifest-path runtime/Cargo.toml -- --test-threads=1
 ./runtime/target/release/pipeline_web --pipeline medical-pipeline --base-port 7200 --ui-port 7082
 
 # 5. Generate the interactive Guóhuà Lean 4 Proof Visualizer (`docs/integration-report.html`)
-lake build integration-viz && lake exe integration-viz
+lake build anicut-viz && lake exe anicut-viz
 ```
 
 ### Spec-Locked Agent Architecture (`Spec.lean` vs. `Pipeline.lean` + `Proofs.lean`)
@@ -120,7 +120,7 @@ Examples/CheckSpecs.lean  ← CI gate asserting all witnesses & printing axioms
 ### Trusted Computing Base (TCB) & Current Limitations
 
 - **Verified in Lean (zero `sorry`):** core `Machine` combinators, category/fusion laws, compositional invariants & `Conserves` theorems, all 6 EIP patterns, and all frozen `Spec.lean` contracts (`MedicalPipeline`, `WidgetGadgetOrder`, `OrderGateway`).
-- **Unverified TCB boundary:** Lean 4 compiler/runtime (`libleanshared`), Lean JSON decoders/encoders (`Integration/Compile/GenericFFI.lean`, `Examples/*/Manifest.lean`), the ~135-line generic C refcount shim (`runtime/csrc/lean_shim.c`), and the Rust FFI/network shell (`runtime/src/ffi.rs`, `pipeline_server.rs`, `pipeline_web.rs`).
+- **Unverified TCB boundary:** Lean 4 compiler/runtime (`libleanshared`), Lean JSON decoders/encoders (`Anicut/Compile/GenericFFI.lean`, `Examples/*/Manifest.lean`), the ~135-line generic C refcount shim (`runtime/csrc/lean_shim.c`), and the Rust FFI/network shell (`runtime/src/ffi.rs`, `pipeline_server.rs`, `pipeline_web.rs`).
 - **Execution assumptions:** Deterministic logical steps with explicit scheduler indices; single-threaded Lean actor access (each Rust server/partition runs one dedicated actor thread); in-memory state unless paired with durable replay/checkpointing (see Section 6). Safety and conservation properties hold for all finite schedules; liveness requires fair delivery scheduling.
 
 ---
@@ -186,7 +186,7 @@ Postgres / APIs    ◄── Kafka Connect (JDBC Sink / HTTP Sink)
 
 ### Concrete Implementation Roadmap
 
-1. **Verified State Codec (`Integration/Compile/StateCodec.lean`):** Define `serialize : Durable → ByteArray`, `deserialize : ByteArray → Option Durable`, and prove `∀ d, deserialize (serialize d) = some d`; export `lean_pipeline_snapshot` / `lean_pipeline_restore` over the generic C ABI.
+1. **Verified State Codec (`Anicut/Compile/StateCodec.lean`):** Define `serialize : Durable → ByteArray`, `deserialize : ByteArray → Option Durable`, and prove `∀ d, deserialize (serialize d) = some d`; export `lean_pipeline_snapshot` / `lean_pipeline_restore` over the generic C ABI.
 2. **Scalable Durable Store (`Std.HashMap` / Bounded Ledger):** Replace $O(n)$ `KVMap` in `Pipeline.lean` with `Std.HashMap` / `Std.TreeMap` (proved bisimilar via `Bisim` to the simple list spec) and add bounded/TTL retention policies for long-running partitions.
-3. **`CrashMachine` & Crash-Tolerant Patterns (`Integration/Core/Crash.lean`):** Add `CrashMachine`, compositional `CrashConserves` lemmas, and crash-resilient proofs for `Aggregator` and `ScatterGather` under arbitrary `.crash` injections.
+3. **`CrashMachine` & Crash-Tolerant Patterns (`Anicut/Core/Crash.lean`):** Add `CrashMachine`, compositional `CrashConserves` lemmas, and crash-resilient proofs for `Aggregator` and `ScatterGather` under arbitrary `.crash` injections.
 4. **Generic Kafka Runtime (`runtime/src/bin/pipeline_kafka.rs`):** One pipeline-agnostic `rdkafka` binary using Kafka Exactly-Once Semantics (EOS) + compacted state snapshots, keeping zero database drivers or per-pipeline logic in Rust.

@@ -2,7 +2,7 @@
 """
 External PostgreSQL + Kafka `DbQuery -> DbResult` Worker for `db-backed-ledger`.
 
-Implements the external side of `Integration.Core.DbPort` (`TrustedDb`):
+Implements the external side of `Anicut.Core.DbPort` (`TrustedDb`):
   1. Subscribes to Lean egress port `dbQuery` (e.g. :7471).
   2. Logs each typed query on Kafka topic `ledger.db.queries`.
   3. Executes indexed SQL in PostgreSQL (or SQLite for zero-dep local tests):

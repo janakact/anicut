@@ -1,4 +1,4 @@
-import Integration.Core.Machine
+import Anicut.Core.Machine
 
 /-!
 # Single-Source Compiled Pipeline Manifest & Dual Topology IR (`Manifest.lean`)
@@ -11,9 +11,9 @@ rendered by the Rust multi-port server and generic browser simulator come **excl
 from these compiled Lean definitions.
 -/
 
-namespace Integration.Compile
+namespace Anicut.Compile
 
-open Integration.Core
+open Anicut.Core
 
 /-- JSON string escaping helper (zero external dependencies). -/
 def jsonEscape (s : String) : String :=
@@ -275,4 +275,4 @@ structure PipelineRegistration where
   manifest : PipelineManifest
   spawn    : Unit → LivePipeline
 
-end Integration.Compile
+end Anicut.Compile

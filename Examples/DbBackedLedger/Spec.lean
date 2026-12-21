@@ -1,5 +1,5 @@
-import Integration.Core.Machine
-import Integration.Core.DbPort
+import Anicut.Core.Machine
+import Anicut.Core.DbPort
 
 /-!
 # PostgreSQL-Backed Ledger (`DbQuery → DbResult`) — Frozen Specification (`Spec.lean`)
@@ -24,7 +24,7 @@ ANY external PostgreSQL instance `pg : TrustedDb`:
 
 namespace Examples.DbBackedLedger
 
-open Integration.Core
+open Anicut.Core
 
 abbrev AccountId := Nat
 

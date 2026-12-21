@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>lean-integration — Verified State Machines &amp; Integration Pipelines in Lean 4</title>
-<meta name="description" content="Lean 4 library for formally verified stateful pipelines and Enterprise Integration Patterns, compiled through a generic Rust FFI runtime." />
+<title>anicut — Formally verified stateful backends in Lean 4, compiled to Rust.</title>
+<meta name="description" content="anicut — Formally verified stateful backends in Lean 4, compiled to Rust." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet" />
@@ -429,7 +429,7 @@
   <div class="nav-inner">
     <a class="brand" href="#top">
       <span class="seal">證</span>
-      <span class="brand-name">lean-integration</span>
+      <span class="brand-name">anicut</span>
     </a>
     <div class="nav-links">
       <a href="#safety">Approach</a>
@@ -437,7 +437,7 @@
       <a href="#workflow">Workflow</a>
       <a href="#quickstart">Quick Start</a>
       <a href="integration-report.html">Proof Report</a>
-      <a href="https://github.com/janakact/lean-integration" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/janakact/anicut" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
 </nav>
@@ -449,11 +449,11 @@
       <div>
         <h1>Specify in Lean.<br/>Prove with agents.<br/>Run in Rust.</h1>
         <p class="hero-lead">
-          A Lean 4 library for stateful message pipelines and Enterprise Integration Patterns. Domain contracts stay frozen in Lean; implementations and proofs compile through a single generic Rust FFI runtime.
+          Formally verified stateful backends in Lean 4, compiled to Rust. Lock domain contracts in Lean, let engineers or AI agents prove the implementation, and plug in PostgreSQL, Kafka, Zilla, and React externally.
         </p>
         <div class="meta-line">
           <span><strong id="st-lean-ver">Lean 4</strong></span>
-          <span><strong id="st-pipelines">4</strong> verified pipelines</span>
+          <span><strong id="st-pipelines">4</strong> verified backends</span>
           <span><strong id="st-theorems">19/19</strong> kernel theorems (0 sorry)</span>
           <span><strong>Apache-2.0</strong></span>
         </div>
@@ -527,7 +527,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>Interactive Playground</h2>
-        <p>Every graph, port, preset, scenario trace, and theorem below is exported from Lean 4 by <code>lake exe integration-site</code>.</p>
+        <p>Every graph, port, preset, scenario trace, and theorem below is exported from Lean 4 by <code>lake exe anicut-site</code>.</p>
       </div>
 
       <div class="tabs" id="pg-tabs"></div>
@@ -603,7 +603,7 @@
               <button class="btn btn-sm" type="button" onclick="resetPlayground()">Reset</button>
             </div>
             <div class="trace-note" id="pg-trace-note">
-              Replay the outputs recorded by Lean 4 during <code>lake exe integration-site</code>.
+              Replay the outputs recorded by Lean 4 during <code>lake exe anicut-site</code>.
             </div>
           </div>
         </div>
@@ -679,7 +679,7 @@
           </div>
 
           <div class="scope-note">
-            <strong>Crash-restart scope:</strong> Stateless pipelines (<code>medical-pipeline</code>) and stateless guards (<code>restricted_never_to_client</code>) hold across process restarts. Stateful invariants (<code>no_double_receipt</code>, <code>conserves_order</code>) assume continuous or faithfully checkpointed state; see <a href="https://github.com/janakact/lean-integration/blob/main/docs/architecture.md#6-crash-restart-semantics--resilient-production-plan" target="_blank" rel="noopener"><code>docs/architecture.md</code> §6</a> for the planned <code>CrashMachine</code> formalization.
+            <strong>Crash-restart scope:</strong> Stateless pipelines (<code>medical-pipeline</code>) and stateless guards (<code>restricted_never_to_client</code>) hold across process restarts. Stateful invariants (<code>no_double_receipt</code>, <code>conserves_order</code>) assume continuous or faithfully checkpointed state; see <a href="https://github.com/janakact/anicut/blob/main/docs/architecture.md#6-crash-restart-semantics--resilient-production-plan" target="_blank" rel="noopener"><code>docs/architecture.md</code> §6</a> for the planned <code>CrashMachine</code> formalization.
           </div>
         </div>
 
@@ -702,10 +702,10 @@
       <div class="qs-grid">
         <div class="code-card">
           <h4>1. Verify &amp; Build <button class="copy-btn" type="button" onclick="copyCode('qs-1', this)">Copy</button></h4>
-          <pre class="code" id="qs-1">git clone https://github.com/janakact/lean-integration.git
-cd lean-integration
+          <pre class="code" id="qs-1">git clone https://github.com/janakact/anicut.git
+cd anicut
 ./scripts/verify_specs.sh
-lake build Integration:static Examples:static
+lake build Anicut:static Examples:static
 cargo build --manifest-path runtime/Cargo.toml --release</pre>
         </div>
 
@@ -720,8 +720,8 @@ cargo build --manifest-path runtime/Cargo.toml --release</pre>
 
         <div class="code-card">
           <h4>3. Regenerate Static Docs <button class="copy-btn" type="button" onclick="copyCode('qs-3', this)">Copy</button></h4>
-          <pre class="code" id="qs-3">lake build integration-site && lake exe integration-site
-lake build integration-viz  && lake exe integration-viz</pre>
+          <pre class="code" id="qs-3">lake build anicut-site && lake exe anicut-site
+lake build anicut-viz  && lake exe anicut-viz</pre>
         </div>
       </div>
     </div>
@@ -730,11 +730,11 @@ lake build integration-viz  && lake exe integration-viz</pre>
 
 <footer>
   <div class="wrap foot-inner">
-    <div><strong>lean-integration</strong> · Apache-2.0</div>
+    <div><strong>anicut</strong> · Apache-2.0</div>
     <div style="display:flex;gap:18px;flex-wrap:wrap">
-      <a href="https://github.com/janakact/lean-integration" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/janakact/lean-integration/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
-      <a href="https://github.com/janakact/lean-integration/blob/main/docs/architecture.md" target="_blank" rel="noopener">Architecture</a>
+      <a href="https://github.com/janakact/anicut" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/janakact/anicut/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
+      <a href="https://github.com/janakact/anicut/blob/main/docs/architecture.md" target="_blank" rel="noopener">Architecture</a>
       <a href="integration-report.html">Proof Report</a>
     </div>
   </div>
@@ -743,7 +743,7 @@ lake build integration-viz  && lake exe integration-viz</pre>
 <script src="data/site-data.js"></script>
 <script>
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const DATA = window.LEAN_INTEGRATION_SITE_DATA;
+const DATA = window.ANICUT_SITE_DATA;
 const PREFERRED_ORDER = ['double-entry-ledger', 'db-backed-ledger', 'grid-arena', 'order-gateway', 'medical-pipeline', 'widget-gadget'];
 
 let pipelines = [];
@@ -776,7 +776,7 @@ function portAccent(portId) {
 
 function initSite() {
   if (!DATA) {
-    document.getElementById('pg-title').textContent = 'Missing docs/data/site-data.js — run `lake exe integration-site`.';
+    document.getElementById('pg-title').textContent = 'Missing docs/data/site-data.js — run `lake exe anicut-site`.';
     return;
   }
   document.getElementById('st-pipelines').textContent = DATA.pipelineCount;
@@ -871,7 +871,7 @@ function resetPlayground() {
   clearHighlights();
   document.getElementById('pg-step-counter').textContent = `0 / ${activeBundle.scenarioTrace.length}`;
   document.getElementById('pg-trace-note').innerHTML =
-    'Replay the outputs recorded by Lean 4 during <code>lake exe integration-site</code>.';
+    'Replay the outputs recorded by Lean 4 during <code>lake exe anicut-site</code>.';
 
   arenaPos = { ...DATA.gridArenaBoard.start };
   arenaBump = null;

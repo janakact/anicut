@@ -1,5 +1,5 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
+import Anicut.Core.Machine
+import Anicut.Core.Properties
 
 /-!
 # EIP Pattern 3: Content-Based Router (Class 3 — Exclusive Choice Morphism)
@@ -8,9 +8,9 @@ Routes each incoming message exclusively to one typed branch based on message co
 Includes both binary routing (`M → A ⊕ B`) and general N-way typed routing (`M → Sigma Out`).
 -/
 
-namespace Integration.Patterns
+namespace Anicut.Patterns
 
-open Integration.Core
+open Anicut.Core
 
 /-- Binary exclusive Content-Based Router. -/
 def contentBasedRouter {M A B : Type} (route : M → A ⊕ B) : Machine M (A ⊕ B) :=
@@ -47,4 +47,4 @@ theorem contentBasedRouterN_conserves {M K : Type} {Out : K → Type}
     Conserves (contentBasedRouterN route) μM (fun _ => 0) (fun s => μOut s.1 s.2) :=
   Conserves.lift route μM (fun s => μOut s.1 s.2) hpres
 
-end Integration.Patterns
+end Anicut.Patterns

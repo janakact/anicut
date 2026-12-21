@@ -13,7 +13,7 @@ Discharges every law of `VerifiedLedger` in `Examples.DoubleEntryLedger.Spec`:
 
 namespace Examples.DoubleEntryLedger
 
-open Integration.Core
+open Anicut.Core
 
 /-! ### Helper Lemmas on Account Lists & Pending Holds -/
 

@@ -1,4 +1,4 @@
-use integration_runtime::ffi::{
+use anicut_runtime::ffi::{
     extract_manifest_port_ids, extract_routed_outputs, get_manifest_json, list_pipelines_json,
     parse_string_field, GenericVerifiedPipeline,
 };

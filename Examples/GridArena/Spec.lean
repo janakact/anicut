@@ -1,5 +1,5 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
+import Anicut.Core.Machine
+import Anicut.Core.Properties
 
 /-!
 # Bend 2 `#lab` Parity Example: Unwinnable Wrap-Around Grid Game — Frozen Specification (`Spec.lean`)
@@ -20,7 +20,7 @@ stateful game `Machine` in `Pipeline.lean` and prove `VerifiedGridArena` in `Pro
 
 namespace Examples.GridArena
 
-open Integration.Core
+open Anicut.Core
 
 /-! ### Domain Types -/
 

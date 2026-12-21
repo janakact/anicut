@@ -1,8 +1,8 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
-import Integration.Components.Envelope
-import Integration.Patterns.Translator
-import Integration.Patterns.Aggregator
+import Anicut.Core.Machine
+import Anicut.Core.Properties
+import Anicut.Components.Envelope
+import Anicut.Patterns.Translator
+import Anicut.Patterns.Aggregator
 
 /-!
 # EIP Pattern 6: Scatter-Gather (Class 7 — Composed Orchestrated Network)
@@ -24,10 +24,10 @@ and arbitrary message delivery orders:
    completes at most once even under duplicate reply injection.
 -/
 
-namespace Integration.Patterns
+namespace Anicut.Patterns
 
-open Integration.Core
-open Integration.Components
+open Anicut.Core
+open Anicut.Components
 
 /-- Internal in-flight messages flowing through the asynchronous Scatter-Gather network. -/
 inductive SGInternal (K Req RespA RespB : Type) where
@@ -437,4 +437,4 @@ theorem scatterGather_no_duplicate_completion {K Req RespA RespB : Type} [Decida
   rw [hOut]
   exact aggregator_no_duplicate_completion 2 reps
 
-end Integration.Patterns
+end Anicut.Patterns

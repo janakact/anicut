@@ -13,7 +13,7 @@ universally over ANY external `pg : LedgerTrustedDb`:
 
 namespace Examples.DbBackedLedger
 
-open Integration.Core
+open Anicut.Core
 
 /-! ### Helper Lemma: Preserving Key Universe Under Atomic Two-Account Transfer -/
 

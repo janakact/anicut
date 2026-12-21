@@ -1,7 +1,7 @@
-import Integration.Core.Machine
-import Integration.Core.Laws
-import Integration.Core.Properties
-import Integration.Components.Envelope
+import Anicut.Core.Machine
+import Anicut.Core.Laws
+import Anicut.Core.Properties
+import Anicut.Components.Envelope
 
 /-!
 # EIP Pattern 1: Message Translator (Class 2 — Pure Morphism)
@@ -10,10 +10,10 @@ Transforms a message of type `I` into a message of type `O` using a pure functio
 Derived directly from `Machine.lift` with zero new primitives.
 -/
 
-namespace Integration.Patterns
+namespace Anicut.Patterns
 
-open Integration.Core
-open Integration.Components
+open Anicut.Core
+open Anicut.Components
 
 /-- Message Translator: lifts a pure transformation `f : I → O` into a stateless `Machine`. -/
 def messageTranslator {I O : Type} (f : I → O) : Machine I O :=
@@ -47,4 +47,4 @@ theorem envelopeTranslator_conserves_key {K P Q : Type} [BEq K] (f : P → Q) (t
       (envelopeKeyWeight target) :=
   messageTranslator_conserves _ _ _ (fun _ => rfl)
 
-end Integration.Patterns
+end Anicut.Patterns

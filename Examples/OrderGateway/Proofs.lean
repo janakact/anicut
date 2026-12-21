@@ -9,9 +9,9 @@ import Examples.OrderGateway.Pipeline
 
 namespace Examples.OrderGateway
 
-open Integration.Core
-open Integration.Components
-open Integration.Patterns
+open Anicut.Core
+open Anicut.Components
+open Anicut.Patterns
 
 theorem clientReceiptIds_append (xs ys : List GatewayOutput) :
     clientReceiptIds (xs ++ ys) = clientReceiptIds xs ++ clientReceiptIds ys := by

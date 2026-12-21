@@ -16,7 +16,7 @@ Notice why naive walls fail under wrap-around:
 
 namespace Examples.GridArena
 
-open Integration.Core
+open Anicut.Core
 
 /-- Toroidal wrap-around step on the 5×5 grid. -/
 def wrapStep (p : Pos) (m : Move) : Pos :=
@@ -46,7 +46,7 @@ def gridStep (p : Pos) (m : Move) : Pos × List GameOutput :=
   else
     (target, [.moved p target m])
 
-/-- Complete stateful game expressed directly as an `Integration.Core.Machine`. -/
+/-- Complete stateful game expressed directly as an `Anicut.Core.Machine`. -/
 def gridArenaMachine : Machine Move GameOutput where
   State := Pos
   init  := startPos

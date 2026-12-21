@@ -1,5 +1,5 @@
 import Lean
-import Integration.Compile.Manifest
+import Anicut.Compile.Manifest
 
 /-!
 # Compile-Time Kernel Reflection for Formal Theorems (`Reflect.lean`)
@@ -16,7 +16,7 @@ This guarantees the theorem statements, descriptions, and verification badges re
 the HTML simulator can **never** drift from the actual Lean kernel proofs.
 -/
 
-namespace Integration.Compile.Reflect
+namespace Anicut.Compile.Reflect
 
 open Lean Elab Term Meta
 
@@ -46,7 +46,7 @@ elab "kernelTheorem%" declIdent:ident titleLit:str : term => do
       mkApp3 (mkConst ``List.cons [Level.zero]) (mkConst ``String) (mkStr s) (mkStrList ss)
 
   let titleStr := titleLit.getString
-  let res := mkAppN (mkConst ``Integration.Compile.TheoremSpec.mk) #[
+  let res := mkAppN (mkConst ``Anicut.Compile.TheoremSpec.mk) #[
     mkStr declName.toString,
     mkStr titleStr,
     mkStr docStr,
@@ -56,4 +56,4 @@ elab "kernelTheorem%" declIdent:ident titleLit:str : term => do
   ]
   return res
 
-end Integration.Compile.Reflect
+end Anicut.Compile.Reflect

@@ -1,5 +1,5 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
+import Anicut.Core.Machine
+import Anicut.Core.Properties
 
 /-!
 # Explicit Message Channels (EIP Class 5)
@@ -11,9 +11,9 @@ Models asynchronous communication explicitly as stateful `Machine` components:
 Both are proved to satisfy **strict information conservation** for every weight function `μ : M → Nat`.
 -/
 
-namespace Integration.Components
+namespace Anicut.Components
 
-open Integration.Core
+open Anicut.Core
 
 /-- Input commands for a FIFO Point-to-Point Channel. -/
 inductive ChannelInput (M : Type) where
@@ -102,4 +102,4 @@ theorem reorderingChannel_conserves {M : Type} (μ : M → Nat) :
         simp only [listWeight_cons, listWeight_nil]
         omega
 
-end Integration.Components
+end Anicut.Components

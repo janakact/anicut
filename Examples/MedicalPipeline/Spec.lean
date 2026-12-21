@@ -1,5 +1,5 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
+import Anicut.Core.Machine
+import Anicut.Core.Properties
 
 /-!
 # Clinical Data Anonymization Pipeline — Frozen Specification (`Spec.lean`)
@@ -11,7 +11,7 @@ declared in `VerifiedMedicalPipeline` with zero `sorry` and zero custom axioms.
 
 namespace Examples.MedicalPipeline
 
-open Integration.Core
+open Anicut.Core
 
 /-! ### Domain Types -/
 

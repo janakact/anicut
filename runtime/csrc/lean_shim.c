@@ -4,7 +4,7 @@
 #include <string.h>
 
 #ifndef LEAN_REGISTRY_INIT
-#define LEAN_REGISTRY_INIT initialize_integration_Examples_Registry
+#define LEAN_REGISTRY_INIT initialize_anicut_Examples_Registry
 #endif
 
 extern void lean_initialize_runtime_module(void);

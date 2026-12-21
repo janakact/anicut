@@ -16,7 +16,7 @@ Traditional Chinese ink-wash (*guóhuà* / *shuǐmò*) aesthetic on warm *xuānz
   - Cinnabar Vermilion (朱砂) = Where Lean rejects a buggy mutation
 -/
 
-namespace Integration.Tools
+namespace Anicut.Tools
 
 def renderProofVisualizer (examplesJson : String) (taxonomyJson : String) : String :=
   htmlHead ++ htmlBodyTop ++ examplesJson ++ htmlBodyMid ++ taxonomyJson ++ htmlBodyEnd
@@ -838,4 +838,4 @@ renderTaxonomy();
 </html>
 "
 
-end Integration.Tools
+end Anicut.Tools

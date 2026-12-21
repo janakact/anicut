@@ -1,6 +1,6 @@
 import Lean.Data.Json
-import Integration.Compile.Manifest
-import Integration.Compile.Reflect
+import Anicut.Compile.Manifest
+import Anicut.Compile.Reflect
 import Examples.WidgetGadgetOrder
 
 /-!
@@ -12,11 +12,11 @@ Single source of truth for Hohpe & Woolf's Chapter 8 Composed Message Processor
 
 namespace Examples.WidgetGadgetOrder
 
-open Integration.Core
-open Integration.Components
-open Integration.Patterns
-open Integration.Compile
-open Integration.Compile.Reflect
+open Anicut.Core
+open Anicut.Components
+open Anicut.Patterns
+open Anicut.Compile
+open Anicut.Compile.Reflect
 open Lean (Json)
 
 /-- Concrete instantiated processor expecting 2 line items per order confirmation. -/

@@ -1,6 +1,6 @@
-import Integration
+import Anicut
 import Examples
-import Integration.Tools.HtmlTemplate
+import Anicut.Tools.HtmlTemplate
 
 /-!
 # Lean 4 Proof Visualizer Generator (`integration-viz`)
@@ -17,11 +17,11 @@ Every node has a distinct boxless EIP shape (`source`, `filter`, `router`, `tran
 `splitter`, `stateful`, `sink`), connected by curved brushstroke arcs.
 -/
 
-namespace Integration.Tools
+namespace Anicut.Tools
 
-open Integration.Core
-open Integration.Components
-open Integration.Patterns
+open Anicut.Core
+open Anicut.Components
+open Anicut.Patterns
 open Examples.MedicalPipeline
 open Examples.WidgetGadgetOrder
 open Examples.OrderGateway
@@ -674,7 +674,7 @@ private def noDoubleReceiptFlow : ProofFlow :=
       , { layerTag := "Layer 2"
           title := "Strip Async Fan-Out, Services & Reordering"
           method := "Simulation Lemma"
-          location := "Integration/Patterns/ScatterGather.lean:335-438"
+          location := "Anicut/Patterns/ScatterGather.lean:335-438"
           invariantLabel := "outputs (ScatterGather) = outputs (Aggregator replies)"
           intuition := "Could concurrent interleavings or out-of-order service replies break deduplication? No: `scatterGather_outputs_eq_aggregator_run` proves by induction that Scatter Fan-Out, PaymentService, and InventoryService emit ZERO external outputs and never touch Aggregator state. Only `toAggregator` deliveries emit outputs—so every interleaved Scatter-Gather trace equals some direct run of `Aggregator`."
           hypotheses :=
@@ -692,7 +692,7 @@ private def noDoubleReceiptFlow : ProofFlow :=
       , { layerTag := "Layer 1a"
           title := "Strengthen Induction on Aggregator (4-Part Invariant)"
           method := "List Induction"
-          location := "Integration/Patterns/Aggregator.lean:151-164"
+          location := "Anicut/Patterns/Aggregator.lean:151-164"
           invariantLabel := "Nodup ∧ Freshness (k ∉ s.completed) ∧ Monotonicity ∧ Recording"
           intuition := "Proving `Nodup` alone by induction fails: knowing the tail `rest` has no duplicates doesn't prove the newly emitted head key won't appear again in `rest`. So we strengthen the induction hypothesis to prove 4 facts simultaneously from ANY starting state `s`—most importantly Freshness: no key emitted later was already in `s.completed`."
           hypotheses :=
@@ -710,7 +710,7 @@ private def noDoubleReceiptFlow : ProofFlow :=
       , { layerTag := "Layer 1b"
           title := "Case 1 & 3: Already Completed or Still Buffering"
           method := "Case Split (`by_cases`)"
-          location := "Integration/Patterns/Aggregator.lean:173-177, 211-219"
+          location := "Anicut/Patterns/Aggregator.lean:173-177, 211-219"
           invariantLabel := "k ∈ s.completed ⇒ emit [.lateDuplicate] (0 completions)"
           intuition := "When `msg` arrives, if `msg.corrId ∈ s.completed`, the Aggregator refuses to complete it again and diverts it to `DuplicateAudit` (`completedKeys` adds `[]`). If `updated.length < 2`, it buffers in `pending` and emits `[]`. In both cases, `ih` closes all 4 goals immediately."
           hypotheses :=
@@ -728,13 +728,13 @@ private def noDoubleReceiptFlow : ProofFlow :=
           excludedEdges := ["edge-agg-redactor", "edge-redactor-client"]
           bugTitle := "Developer deletes `if msg.corrId ∈ s.completed` guard"
           bugDesc := "If the Aggregator stops checking `s.completed`, a duplicate reply falls through to completion and re-emits a key already in `s.completed`."
-          bugError := "error: Integration/Patterns/Aggregator.lean:201: cannot prove `msg.corrId ∉ s.completed` (Freshness violated!)"
+          bugError := "error: Anicut/Patterns/Aggregator.lean:201: cannot prove `msg.corrId ∉ s.completed` (Freshness violated!)"
           bugNodes := ["node-aggregator", "node-client"]
           bugEdges := ["edge-agg-redactor", "edge-redactor-client"] }
       , { layerTag := "Layer 1c (QED)"
           title := "Case 2: First Completion → Contradiction Closes Nodup!"
           method := "Proof by Contradiction"
-          location := "Integration/Patterns/Aggregator.lean:180-210"
+          location := "Anicut/Patterns/Aggregator.lean:180-210"
           invariantLabel := "s₁.completed = msg.corrId :: s.completed ⇒ msg.corrId ∉ rest_outs"
           intuition := "THE HEART OF THE PROOF: When `msg.corrId` completes for the first time, the Aggregator records `s₁.completed = msg.corrId :: s.completed`. Applying `ih s₁` gives `hfresh`: NO key emitted in `rest` can belong to `s₁.completed`. Assuming `msg.corrId` appeared again in `rest` yields `msg.corrId ∉ (msg.corrId :: s.completed)` — a direct mathematical contradiction! Zero goals remain (QED)."
           hypotheses :=
@@ -752,7 +752,7 @@ private def noDoubleReceiptFlow : ProofFlow :=
           excludedEdges := ["edge-filter-dlq", "edge-router-compliance", "edge-agg-audit"]
           bugTitle := "Developer forgets to record `msg.corrId :: s.completed`"
           bugDesc := "If the state transition leaves `completed := s.completed` unchanged instead of prepending `msg.corrId`, `s₁.completed` no longer contains `msg.corrId`, so the contradiction fails."
-          bugError := "error: Integration/Patterns/Aggregator.lean:198: type mismatch\n  List.Mem.head s.completed : msg.corrId ∈ msg.corrId :: s.completed\nexpected:\n  msg.corrId ∈ s.completed"
+          bugError := "error: Anicut/Patterns/Aggregator.lean:198: type mismatch\n  List.Mem.head s.completed : msg.corrId ∈ msg.corrId :: s.completed\nexpected:\n  msg.corrId ∈ s.completed"
           bugNodes := ["node-aggregator"]
           bugEdges := ["edge-agg-redactor", "edge-redactor-client"] }
       ]
@@ -856,7 +856,7 @@ private def conservationFlow : ProofFlow :=
       [ { layerTag := "Core Algebra"
           title := "Compositional Conservation Laws on `Machine`"
           method := "Algebraic Lifting"
-          location := "Integration/Core/Properties.lean:190-330"
+          location := "Anicut/Core/Properties.lean:190-330"
           invariantLabel := "μS s + μI i = μS s' + ∑ μO os  (preserved by >>>, ⊕ₘ, dimap, loopScheduled)"
           intuition := "Instead of proving conservation from scratch for every system, we prove ONCE in the core library that if components conserve a weight measure `μ`, then their sequential pipeline (`>>>`), parallel sum (`⊕ₘ`), interface adaptation (`dimap`), and asynchronous reordering feedback (`loopScheduled`) ALL conserve `μ` automatically!"
           hypotheses :=
@@ -1019,7 +1019,7 @@ def main (args : List String) : IO Unit := do
   IO.println s!"  - Example 2 (Simple Stateless): Clinical Data Anonymization Pipeline (7 nodes, 3 proofs)"
   IO.println s!"  - Example 3 (Advanced Async):   Order & Payment Gateway (13 nodes, 4 proofs)"
 
-end Integration.Tools
+end Anicut.Tools
 
 def main (args : List String) : IO Unit :=
-  Integration.Tools.main args
+  Anicut.Tools.main args

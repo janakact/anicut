@@ -19,7 +19,7 @@ This repository uses a **human-locked specification / agent-editable implementat
 
 ```bash
 ./scripts/verify_specs.sh
-lake build Integration:static Examples:static
+lake build Anicut:static Examples:static
 cargo test --manifest-path runtime/Cargo.toml -- --test-threads=1
 ```
 

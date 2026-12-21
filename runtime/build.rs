@@ -34,11 +34,11 @@ fn main() {
         .map(PathBuf::from)
         .unwrap_or_else(|_| repo_root.join(".lake").join("build").join("lib"));
     let init_fn = env::var("LEAN_INIT_FN")
-        .unwrap_or_else(|_| "initialize_integration_Examples_Registry".to_string());
+        .unwrap_or_else(|_| "initialize_anicut_Examples_Registry".to_string());
     let registry_lib = env::var("LEAN_REGISTRY_LIB")
-        .unwrap_or_else(|_| "integration_Examples".to_string());
+        .unwrap_or_else(|_| "anicut_Examples".to_string());
     let core_lib = env::var("LEAN_CORE_LIB")
-        .unwrap_or_else(|_| "integration_Integration".to_string());
+        .unwrap_or_else(|_| "anicut_Anicut".to_string());
 
     let reg_archive = lake_lib.join(format!("lib{registry_lib}.a"));
     let core_archive = lake_lib.join(format!("lib{core_lib}.a"));
@@ -54,7 +54,7 @@ fn main() {
 
     assert!(
         reg_archive.exists() && core_archive.exists(),
-        "Missing Lean static archives in {}. Run `lake build Integration:static Examples:static` first.",
+        "Missing Lean static archives in {}. Run `lake build Anicut:static Examples:static` first.",
         lake_lib.display()
     );
 

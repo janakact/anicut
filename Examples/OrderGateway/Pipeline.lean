@@ -1,9 +1,9 @@
 import Examples.OrderGateway.Spec
-import Integration.Patterns.Translator
-import Integration.Patterns.Filter
-import Integration.Patterns.Router
-import Integration.Patterns.Aggregator
-import Integration.Patterns.ScatterGather
+import Anicut.Patterns.Translator
+import Anicut.Patterns.Filter
+import Anicut.Patterns.Router
+import Anicut.Patterns.Aggregator
+import Anicut.Patterns.ScatterGather
 
 /-!
 # Order & Payment Integration Gateway — Implementation (`Pipeline.lean`)
@@ -23,9 +23,9 @@ OrderRequest ─► Filter ──┼── HighRisk / Sanctioned / InternalTest 
 
 namespace Examples.OrderGateway
 
-open Integration.Core
-open Integration.Components
-open Integration.Patterns
+open Anicut.Core
+open Anicut.Components
+open Anicut.Patterns
 
 /-! ### Pure Business Rules & Backend Service Models -/
 

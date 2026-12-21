@@ -1,4 +1,4 @@
-import Integration.Core.Machine
+import Anicut.Core.Machine
 
 /-!
 # Algebraic Laws and Behavioral Equivalence
@@ -8,7 +8,7 @@ proves that bisimilar machines produce identical output traces on every input se
 and establishes the category and fusion laws for `Machine`.
 -/
 
-namespace Integration.Core
+namespace Anicut.Core
 
 /--
 A bisimulation witness between two machines `a` and `b` with identical input/output interfaces.
@@ -182,4 +182,4 @@ def sum_congr {I₁ O₁ I₂ O₂ : Type} {a₁ a₂ : Machine I₁ O₁} {b₁
       exact ⟨⟨hrA, hsB⟩, congrArg (List.map Sum.inr) hoB⟩
 
 end Bisim
-end Integration.Core
+end Anicut.Core

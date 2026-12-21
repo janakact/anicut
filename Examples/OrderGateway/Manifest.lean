@@ -1,6 +1,6 @@
 import Lean.Data.Json
-import Integration.Compile.Manifest
-import Integration.Compile.Reflect
+import Anicut.Compile.Manifest
+import Anicut.Compile.Reflect
 import Examples.OrderGateway
 
 /-!
@@ -15,9 +15,9 @@ Single source of truth for:
 
 namespace Examples.OrderGateway
 
-open Integration.Core
-open Integration.Compile
-open Integration.Compile.Reflect
+open Anicut.Core
+open Anicut.Compile
+open Anicut.Compile.Reflect
 open Lean (Json)
 
 /-! ### Compiled Topology IR (Single Source for Auto-Generated Guóhuà UI) -/

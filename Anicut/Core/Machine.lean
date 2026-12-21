@@ -6,7 +6,7 @@ This module defines `Machine I O`, a deterministic stateful multi-output transdu
 and compositional combinators (`id`, `lift`, `liftMany`, `seq`, `sum`, `dimap`, `loopScheduled`).
 -/
 
-namespace Integration.Core
+namespace Anicut.Core
 
 /-- Remove the element at index `n` from a list, returning the removed element and remaining list. -/
 def removeAt {α : Type} : List α → Nat → Option (α × List α)
@@ -242,4 +242,4 @@ theorem seq_runList {I J K : Type} (a : Machine I J) (b : Machine J K)
     simp only [runList_cons, runList_append]
 
 end Machine
-end Integration.Core
+end Anicut.Core

@@ -1,4 +1,4 @@
-import Integration.Core.Properties
+import Anicut.Core.Properties
 
 /-!
 # Verified Key-Value Store (`KVMap`)
@@ -8,7 +8,7 @@ and verified lookup, upsert, erase, and total-weight arithmetic lemmas.
 Used by stateful correlation EIP patterns such as `Aggregator`.
 -/
 
-namespace Integration.Components
+namespace Anicut.Components
 
 /-- A pure key-value map represented as an association list. -/
 abbrev KVMap (K V : Type) := List (K × V)
@@ -187,4 +187,4 @@ theorem weight_take_some {K V : Type} [DecidableEq K] (μV : V → Nat) (k : K) 
       omega
 
 end KVMap
-end Integration.Components
+end Anicut.Components

@@ -1,8 +1,8 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
+import Anicut.Core.Machine
+import Anicut.Core.Properties
 
 /-!
-# Crash-Restart Semantics (`Integration/Core/CrashMachine.lean`)
+# Crash-Restart Semantics (`Anicut/Core/CrashMachine.lean`)
 
 Reusable formal model for stateful machines running with an **external durable
 storage client** (e.g., PostgreSQL + Kafka).
@@ -22,7 +22,7 @@ Any inductive state invariant `Invariant m P` lifts automatically to survive
 arbitrary crash/restart interleavings.
 -/
 
-namespace Integration.Core
+namespace Anicut.Core
 
 /-- Lossless serialization contract between internal durable state `D` and wire format `W`. -/
 structure VerifiedCodec (D W : Type) where
@@ -220,4 +220,4 @@ theorem crashLift_crash_then_restore_eq {I O W : Type}
     csRestored = cs := by
   simp [crashLift, codec.roundtrip]
 
-end Integration.Core
+end Anicut.Core

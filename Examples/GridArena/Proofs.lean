@@ -10,7 +10,7 @@ possible `List Move` sequences on the wrap-around torus grid.
 
 namespace Examples.GridArena
 
-open Integration.Core
+open Anicut.Core
 
 /-! ### Core Inductive Invariant: Player Stays In-Bounds, Off Walls, and Off the Flag -/
 

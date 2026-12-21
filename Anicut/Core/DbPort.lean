@@ -1,8 +1,8 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
+import Anicut.Core.Machine
+import Anicut.Core.Properties
 
 /-!
-# Assume-Guarantee External Database Port (`Integration/Core/DbPort.lean`)
+# Assume-Guarantee External Database Port (`Anicut/Core/DbPort.lean`)
 
 Minimal Tier-2 (`DbQuery → DbResult`) abstraction allowing stateful Lean 4
 machines to push storage and indexed read queries into an external trusted
@@ -23,7 +23,7 @@ Design:
    `dbQuery` / `dbResult` ports externally.
 -/
 
-namespace Integration.Core
+namespace Anicut.Core
 
 /-- Atomic write operation executed inside a PostgreSQL `BEGIN ... COMMIT` transaction. -/
 inductive DbOp (K V : Type) where
@@ -177,4 +177,4 @@ theorem dbSumOver_transfer {K : Type} [DecidableEq K]
   change dbSumOver (fun x => if x = k2 then some (b2 + amt) else m1 x) ks = dbSumOver m ks
   omega
 
-end Integration.Core
+end Anicut.Core

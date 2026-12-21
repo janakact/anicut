@@ -1,7 +1,7 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
-import Integration.Components.Envelope
-import Integration.Components.KeyedStore
+import Anicut.Core.Machine
+import Anicut.Core.Properties
+import Anicut.Components.Envelope
+import Anicut.Components.KeyedStore
 
 /-!
 # EIP Pattern 5: Aggregator (Class 6 — Stateful Correlation Coalgebra)
@@ -17,10 +17,10 @@ routed to `.lateDuplicate msg` so that:
 3. No message is ever silently dropped (`aggregator_conserves`).
 -/
 
-namespace Integration.Patterns
+namespace Anicut.Patterns
 
-open Integration.Core
-open Integration.Components
+open Anicut.Core
+open Anicut.Components
 
 /-- Internal state of a correlation-keyed Aggregator. -/
 structure AggregatorState (K P : Type) where
@@ -291,4 +291,4 @@ theorem aggregator_conserves {K P : Type} [DecidableEq K] (expectedCount : Nat)
           rw [hex] at hupdW
           omega
 
-end Integration.Patterns
+end Anicut.Patterns

@@ -1,8 +1,8 @@
-use integration_runtime::ffi::{
+use anicut_runtime::ffi::{
     extract_manifest_port_ids, extract_routed_outputs, get_manifest_json, list_pipelines_json,
     parse_string_field, parse_u64_field, GenericVerifiedPipeline,
 };
-use integration_runtime::protocol::{now_epoch_us, now_hms_ms};
+use anicut_runtime::protocol::{now_epoch_us, now_hms_ms};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};

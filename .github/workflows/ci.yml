@@ -22,9 +22,9 @@ jobs:
 
       - name: Build Lean static archives & demos
         run: |
-          lake build Integration Examples Integration:static Examples:static integration-demo integration-viz integration-site
-          lake exe integration-demo
-          lake exe integration-site
+          lake build Anicut Examples Anicut:static Examples:static anicut-demo anicut-viz anicut-site
+          lake exe anicut-demo
+          lake exe anicut-site
 
       - name: Build & test Rust single-source runtime
         run: |

@@ -1,4 +1,4 @@
-import Integration
+import Anicut
 import Examples
 
 /-!
@@ -14,9 +14,9 @@ generic `Machine.trace` simulator:
 6. Composed Scatter-Gather (normal order, interleaved/reordered replies, and conservation checks)
 -/
 
-open Integration.Core
-open Integration.Components
-open Integration.Patterns
+open Anicut.Core
+open Anicut.Components
+open Anicut.Patterns
 
 def quoteServiceA (item : String) : String := s!"VendorA:{item}=$100"
 def quoteServiceB (item : String) : String := s!"VendorB:{item}=$95"

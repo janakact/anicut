@@ -1,4 +1,4 @@
-import Integration.Core.Machine
+import Anicut.Core.Machine
 
 /-!
 # Compositional Verification Properties
@@ -11,7 +11,7 @@ This module provides generic, compositional verification frameworks for `Machine
    `⊕ₘ`, `dimap`, `loopScheduled`, and arbitrary finite traces.
 -/
 
-namespace Integration.Core
+namespace Anicut.Core
 
 /-! ### Helper arithmetic lemmas for lists -/
 
@@ -349,4 +349,4 @@ theorem loopScheduled {I O F : Type} {m : Machine (I ⊕ F) (O ⊕ F)}
         omega
 
 end Conserves
-end Integration.Core
+end Anicut.Core

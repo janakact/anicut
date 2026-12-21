@@ -10,9 +10,9 @@ plus exclusive inventory routing.
 
 namespace Examples.WidgetGadgetOrder
 
-open Integration.Core
-open Integration.Components
-open Integration.Patterns
+open Anicut.Core
+open Anicut.Components
+open Anicut.Patterns
 
 /-! ### Proof 1: Exclusive Routing to Widget vs. Gadget Inventory -/
 

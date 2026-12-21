@@ -1,7 +1,7 @@
 import Examples.MedicalPipeline.Spec
-import Integration.Patterns.Translator
-import Integration.Patterns.Filter
-import Integration.Patterns.Router
+import Anicut.Patterns.Translator
+import Anicut.Patterns.Filter
+import Anicut.Patterns.Router
 
 /-!
 # Clinical Data Anonymization Pipeline — Implementation (`Pipeline.lean`)
@@ -20,8 +20,8 @@ PatientRecord ─► Filter ─┼── Unconsented or Restricted ────�
 
 namespace Examples.MedicalPipeline
 
-open Integration.Core
-open Integration.Patterns
+open Anicut.Core
+open Anicut.Patterns
 
 /-! ### Routing Predicates -/
 

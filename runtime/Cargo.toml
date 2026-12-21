@@ -1,10 +1,10 @@
 [package]
-name = "integration-runtime"
+name = "anicut-runtime"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Generic multi-port Rust runtime driving formally verified Lean 4 state machines and EIP pipelines via C FFI"
-repository = "https://github.com/janakact/lean-integration"
-homepage = "https://janakact.github.io/lean-integration/"
+description = "Generic multi-port Rust runtime driving formally verified Lean 4 stateful backends via C FFI"
+repository = "https://github.com/janakact/anicut"
+homepage = "https://janakact.github.io/anicut/"
 
 [dependencies]

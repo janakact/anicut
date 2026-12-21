@@ -1,7 +1,7 @@
 import Examples.WidgetGadgetOrder.Spec
-import Integration.Patterns.Translator
-import Integration.Patterns.Router
-import Integration.Patterns.Splitter
+import Anicut.Patterns.Translator
+import Anicut.Patterns.Router
+import Anicut.Patterns.Splitter
 
 /-!
 # Widget & Gadget Order (Composed Message Processor) — Implementation (`Pipeline.lean`)
@@ -18,9 +18,9 @@ Order ──► Splitter ──► Router ───┤                          
 
 namespace Examples.WidgetGadgetOrder
 
-open Integration.Core
-open Integration.Components
-open Integration.Patterns
+open Anicut.Core
+open Anicut.Components
+open Anicut.Patterns
 
 /-! ### Pure Inventory Processing & Routing Rules -/
 

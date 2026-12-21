@@ -10,8 +10,8 @@ plus verified single-pass fusion (`Bisim`).
 
 namespace Examples.MedicalPipeline
 
-open Integration.Core
-open Integration.Patterns
+open Anicut.Core
+open Anicut.Patterns
 
 /-! ### Proof 1: Verified Single-Pass Fusion (`Bisim`) -/
 

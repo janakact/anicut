@@ -10,7 +10,7 @@ Pure stateful implementation of `ledgerMachine`, lossless wire codec
 
 namespace Examples.DoubleEntryLedger
 
-open Integration.Core
+open Anicut.Core
 
 /-- Mutable ledger state threaded through `Machine LedgerCmd LedgerOutput`. -/
 structure LedgerState where

@@ -1,6 +1,6 @@
-import Integration.Core.Machine
-import Integration.Core.Properties
-import Integration.Core.CrashMachine
+import Anicut.Core.Machine
+import Anicut.Core.Properties
+import Anicut.Core.CrashMachine
 
 /-!
 # Double-Entry Financial Ledger — Frozen Specification (`Spec.lean`)
@@ -25,7 +25,7 @@ Every implementation discharging `VerifiedLedger` guarantees:
 
 namespace Examples.DoubleEntryLedger
 
-open Integration.Core
+open Anicut.Core
 
 abbrev AccountId := Nat
 abbrev TxId := Nat

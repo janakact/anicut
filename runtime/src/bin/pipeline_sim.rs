@@ -1,7 +1,7 @@
-use integration_runtime::ffi::{
+use anicut_runtime::ffi::{
     extract_manifest_port_ids, get_manifest_json, parse_string_field, parse_u64_field,
 };
-use integration_runtime::protocol::{now_epoch_us, now_hms_ms};
+use anicut_runtime::protocol::{now_epoch_us, now_hms_ms};
 use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
