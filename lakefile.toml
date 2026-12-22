@@ -1,5 +1,5 @@
 name = "anicut"
-version = "0.1.0"
+version = "0.2.0"
 description = "anicut — Formally verified stateful backends in Lean 4, compiled to Rust."
 keywords = ["lean4", "formal-verification", "state-machines", "backends", "eip", "rust-ffi"]
 license = "Apache-2.0"
@@ -24,3 +24,7 @@ root = "Examples.Visualizer"
 [[lean_exe]]
 name = "anicut-site"
 root = "Examples.SiteGenerator"
+
+[[lean_exe]]
+name = "anicut-emit"
+root = "Examples.OfflinePosSync.EmitClient"

@@ -1,4 +1,5 @@
 import Anicut.Core.Machine
+import Anicut.Compile.Json
 
 /-!
 # Single-Source Compiled Pipeline Manifest & Dual Topology IR (`Manifest.lean`)
@@ -15,59 +16,54 @@ namespace Anicut.Compile
 
 open Anicut.Core
 
-/-- JSON string escaping helper (zero external dependencies). -/
-def jsonEscape (s : String) : String :=
-  s.foldl (fun acc c =>
-    match c with
-    | '"'  => acc ++ "\\\""
-    | '\\' => acc ++ "\\\\"
-    | '\n' => acc ++ "\\n"
-    | '\r' => acc ++ "\\r"
-    | '\t' => acc ++ "\\t"
-    | _    => acc.push c) ""
+/-! ### Input Schema (drives auto-generated browser form, nested payloads & validation) -/
 
-def jsonStr (s : String) : String :=
-  "\"" ++ jsonEscape s ++ "\""
+mutual
+  inductive FieldType where
+    | nat
+    | int
+    | string
+    | bool
+    | enum   (options : List String)
+    | list   (elem : FieldType)
+    | object (fields : List FieldSpec)
+    deriving Repr
 
-def jsonBool (b : Bool) : String :=
-  if b then "true" else "false"
+  structure FieldSpec where
+    name         : String
+    label        : String
+    fieldType    : FieldType
+    defaultValue : String
+    description  : String := ""
+    deriving Repr
+end
 
-def jsonArr (items : List String) : String :=
-  "[" ++ String.intercalate "," items ++ "]"
+mutual
+  def FieldType.toJsonFields : FieldType → List (String × String)
+    | .nat          => [("type", jsonStr "nat")]
+    | .int          => [("type", jsonStr "int")]
+    | .string       => [("type", jsonStr "string")]
+    | .bool         => [("type", jsonStr "bool")]
+    | .enum options => [("type", jsonStr "enum"), ("options", jsonArr (options.map jsonStr))]
+    | .list elem    => [("type", jsonStr "list"), ("elem", jsonObj (FieldType.toJsonFields elem))]
+    | .object fs    => [("type", jsonStr "object"), ("fields", jsonArr (fieldSpecsToJson fs))]
+  termination_by ft => sizeOf ft
 
-def jsonObj (fields : List (String × String)) : String :=
-  "{" ++ String.intercalate "," (fields.map fun (k, v) => jsonStr k ++ ":" ++ v) ++ "}"
+  def FieldSpec.toJson : FieldSpec → String
+    | { name, label, fieldType, defaultValue, description } =>
+      jsonObj ([
+        ("name", jsonStr name),
+        ("label", jsonStr label),
+        ("default", jsonStr defaultValue),
+        ("description", jsonStr description)
+      ] ++ FieldType.toJsonFields fieldType)
+  termination_by f => sizeOf f
 
-/-! ### Input Schema (drives auto-generated browser form & validation) -/
-
-inductive FieldType where
-  | nat
-  | string
-  | bool
-  | enum (options : List String)
-  deriving Repr, DecidableEq
-
-structure FieldSpec where
-  name         : String
-  label        : String
-  fieldType    : FieldType
-  defaultValue : String
-  description  : String := ""
-  deriving Repr
-
-def FieldType.toJsonFields : FieldType → List (String × String)
-  | .nat          => [("type", jsonStr "nat")]
-  | .string       => [("type", jsonStr "string")]
-  | .bool         => [("type", jsonStr "bool")]
-  | .enum options => [("type", jsonStr "enum"), ("options", jsonArr (options.map jsonStr))]
-
-def FieldSpec.toJson (f : FieldSpec) : String :=
-  jsonObj ([
-    ("name", jsonStr f.name),
-    ("label", jsonStr f.label),
-    ("default", jsonStr f.defaultValue),
-    ("description", jsonStr f.description)
-  ] ++ f.fieldType.toJsonFields)
+  def fieldSpecsToJson : List FieldSpec → List String
+    | [] => []
+    | f :: fs => FieldSpec.toJson f :: fieldSpecsToJson fs
+  termination_by fs => sizeOf fs
+end
 
 /-! ### Egress Port Specification (drives dynamic TCP port binding in Rust + UI cards) -/
 
@@ -208,6 +204,22 @@ def TheoremSpec.toJson (t : TheoremSpec) : String :=
     ("verified", jsonBool t.verified)
   ]
 
+/-- Optional offline-first dual client/server sync contract metadata. -/
+structure SyncManifest where
+  clientCommands      : List FieldSpec := []
+  syncPushSchema      : List FieldSpec := []
+  syncPullSchema      : List FieldSpec := []
+  sharedKernelExports : List String := []
+  deriving Repr
+
+def SyncManifest.toJson (s : SyncManifest) : String :=
+  jsonObj [
+    ("clientCommands", jsonArr (fieldSpecsToJson s.clientCommands)),
+    ("syncPushSchema", jsonArr (fieldSpecsToJson s.syncPushSchema)),
+    ("syncPullSchema", jsonArr (fieldSpecsToJson s.syncPullSchema)),
+    ("sharedKernelExports", jsonArr (s.sharedKernelExports.map jsonStr))
+  ]
+
 /-- Complete single-source manifest compiled from Lean 4 for the Rust runtime & Browser UI. -/
 structure PipelineManifest where
   id              : String
@@ -223,10 +235,11 @@ structure PipelineManifest where
   presets         : List PresetSpec
   sampleScenario  : String
   theorems        : List TheoremSpec
+  sync            : Option SyncManifest := none
   deriving Repr
 
 def PipelineManifest.toJson (m : PipelineManifest) : String :=
-  jsonObj [
+  let base := [
     ("id", jsonStr m.id),
     ("title", jsonStr m.title),
     ("subtitle", jsonStr m.subtitle),
@@ -234,13 +247,16 @@ def PipelineManifest.toJson (m : PipelineManifest) : String :=
     ("specFile", jsonStr m.specFile),
     ("isStateful", jsonBool m.isStateful),
     ("inputTypeName", jsonStr m.inputTypeName),
-    ("inputSchema", jsonArr (m.inputSchema.map FieldSpec.toJson)),
+    ("inputSchema", jsonArr (fieldSpecsToJson m.inputSchema)),
     ("ports", jsonArr (m.ports.map PortSpec.toJson)),
     ("topology", m.topology.toJson),
     ("presets", jsonArr (m.presets.map PresetSpec.toJson)),
     ("sampleScenario", jsonStr m.sampleScenario),
     ("theorems", jsonArr (m.theorems.map TheoremSpec.toJson))
   ]
+  match m.sync with
+  | none => jsonObj base
+  | some s => jsonObj (base ++ [("sync", s.toJson)])
 
 /-! ### Generic Existential Runtime Handle (Uniform C FFI Across All Pipelines) -/
 

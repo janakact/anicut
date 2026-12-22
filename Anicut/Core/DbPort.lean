@@ -177,4 +177,68 @@ theorem dbSumOver_transfer {K : Type} [DecidableEq K]
   change dbSumOver (fun x => if x = k2 then some (b2 + amt) else m1 x) ks = dbSumOver m ks
   omega
 
+/-! ### Reusable Signed Finite-Sum Accounting Helpers Over `K → Option Int` -/
+
+/-- Sum of signed `Int` values (e.g., inventory with oversell variance or credit/debit balances). -/
+def dbIntSumOver {K : Type} (m : K → Option Int) : List K → Int
+  | [] => 0
+  | k :: ks => (m k).getD 0 + dbIntSumOver m ks
+
+theorem dbIntSumOver_congr {K : Type} (m1 m2 : K → Option Int) (ks : List K)
+    (h : ∀ k ∈ ks, m1 k = m2 k) :
+    dbIntSumOver m1 ks = dbIntSumOver m2 ks := by
+  induction ks with
+  | nil => rfl
+  | cons k ks ih =>
+    simp only [dbIntSumOver]
+    rw [h k List.mem_cons_self]
+    rw [ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
+
+theorem dbIntSumOver_update {K : Type} [DecidableEq K]
+    (m : K → Option Int) (ks : List K) (k : K) (oldVal newVal : Int)
+    (hnd : ks.Nodup) (hmem : k ∈ ks) (hcur : m k = some oldVal) :
+    dbIntSumOver (fun x => if x = k then some newVal else m x) ks + oldVal =
+      dbIntSumOver m ks + newVal := by
+  induction ks with
+  | nil => cases hmem
+  | cons hd tl ih =>
+    simp only [List.nodup_cons] at hnd
+    rcases hnd with ⟨hdNotIn, hndTl⟩
+    simp only [dbIntSumOver]
+    by_cases hEq : hd = k
+    · subst hEq
+      have hRest : dbIntSumOver (fun x => if x = hd then some newVal else m x) tl =
+          dbIntSumOver m tl := by
+        apply dbIntSumOver_congr
+        intro x hx
+        have hne : x ≠ hd := fun heq => hdNotIn (heq ▸ hx)
+        simp [hne]
+      rw [hRest, hcur]
+      simp only [↓reduceIte, Option.getD_some]
+      omega
+    · have hmemTl : k ∈ tl := by
+        rcases List.mem_cons.mp hmem with rfl | ht
+        · exact absurd rfl hEq
+        · exact ht
+      have ih' := ih hndTl hmemTl
+      simp only [hEq, ↓reduceIte]
+      omega
+
+/-- Signed double-entry conservation lemma for ANY two-key `Int` transfer (allows negative balances/oversells). -/
+theorem dbIntSumOver_transfer {K : Type} [DecidableEq K]
+    (m : K → Option Int) (ks : List K) (k1 k2 : K) (b1 b2 delta : Int)
+    (hnd : ks.Nodup) (hk1 : k1 ∈ ks) (hk2 : k2 ∈ ks) (hne : k1 ≠ k2)
+    (hb1 : m k1 = some b1) (hb2 : m k2 = some b2) :
+    dbIntSumOver (applyDbOps m [.put k1 (b1 - delta), .put k2 (b2 + delta)]) ks =
+      dbIntSumOver m ks := by
+  simp only [applyDbOps]
+  let m1 : K → Option Int := fun x => if x = k1 then some (b1 - delta) else m x
+  have hm1_k2 : m1 k2 = some b2 := by
+    simp [m1, Ne.symm hne, hb2]
+  have hStep1 := dbIntSumOver_update m ks k1 b1 (b1 - delta) hnd hk1 hb1
+  change dbIntSumOver m1 ks + b1 = dbIntSumOver m ks + (b1 - delta) at hStep1
+  have hStep2 := dbIntSumOver_update m1 ks k2 b2 (b2 + delta) hnd hk2 hm1_k2
+  change dbIntSumOver (fun x => if x = k2 then some (b2 + delta) else m1 x) ks = dbIntSumOver m ks
+  omega
+
 end Anicut.Core

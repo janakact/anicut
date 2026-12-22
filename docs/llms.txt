@@ -32,7 +32,7 @@ Or depend on it from another Lean 4 project in `lakefile.toml`:
 [[require]]
 name = "anicut"
 git = "https://github.com/janakact/anicut.git"
-rev = "v0.1.0"
+rev = "v0.2.0"
 ```
 
 ---
@@ -115,7 +115,18 @@ structure TrustedDb (K V Q : Type) [DecidableEq K] (evalQuery : Q → K → V �
 
 Quantify theorems universally over `∀ (pg : TrustedDb K V Q evalQuery)` using `connectDb`. At runtime, only the Lean app machine compiles to Rust; PostgreSQL + Kafka fulfills the `dbQuery` / `dbResult` ports externally.
 
-### 3.4 Kernel-Checked Proof Metadata (`Anicut.Compile.Reflect`)
+### 3.4 Distributed Offline-First Primitives (`Anicut.Distributed.*` & `Anicut.Patterns.IdempotentReceiver`)
+
+Use when building offline-capable multi-terminal apps (e.g., POS, mobile/web apps) with unreliable networks, shared client/server pure kernels, and multi-tenant HTTP/SSE sync:
+
+- `Anicut.Distributed.SyncMachine`: `ClientServerSystem` + `composeClientServer` over `NetEvent` (`localCmd`, `deliverC2S`, `deliverS2C`, `duplicateC2S`, `dropC2S`, `dropS2C`, `clientCrash`) with `offline_availability`, `cross_partition_conservation`, and `eventual_convergence`.
+- `Anicut.Patterns.IdempotentReceiver`: `EventEnvelope` + `idempotentCausalReceiver` proving `causalIdem_duplicate_noop`, `causalIdem_causal_order`, and `causalIdem_invariant_lift`.
+- `Anicut.Distributed.Reconcile` & `Anicut.Distributed.Crdt.*`: `Reconcilable` (`project`, `applySpec`, `rebase`), `PNCounter`, `LWWRegister`, `GSet`.
+- `Anicut.Distributed.VersionedDb`: `TrustedVersionedDb` adding `getMany`, optimistic CAS `putIfVersion`, incremental `querySince` cursors, and signed `dbIntSumOver` accounting.
+- `Anicut.Compile.Json`, `KernelIR`, `TsEmit`: zero-dep nested JSON parser, nested `FieldType` (`int`, `list`, `object`), `SyncManifest`, and Lean -> strict TypeScript pure kernel emission (`lake exe anicut-emit`).
+- Multi-tenant HTTP/SSE sync in `runtime/`: `pipeline_server` serves `POST /sync/push`, `GET /sync/pull?tenant=<id>&cursor=<n>`, and `GET /sync/stream?tenant=<id>` via `TenantActorPool` (`--max-actors`).
+
+### 3.5 Kernel-Checked Proof Metadata (`Anicut.Compile.Reflect`)
 
 In `Manifest.lean`, attach real Lean kernel theorem signatures & axiom audits to your UI/runtime manifest:
 
@@ -135,11 +146,13 @@ kernelTheorem% Examples.MyApp.my_theorem "Human-readable title" "Description"
 | Discrete game / state-space impossibility law | `Examples/GridArena/` |
 | Crash-safe stateful ledger (`CrashMachine` + `VerifiedCodec`) | `Examples/DoubleEntryLedger/` |
 | SQL-backed stateful service (`DbPort` + `TrustedDb` + SQL read pushdown) | `Examples/DbBackedLedger/` |
+| Offline-first POS / multi-tenant sync + Lean -> TS kernel (`IdempotentReceiver`, `Reconcile`, `TsEmit`) | `Examples/OfflinePosSync/` |
 
 External client stack templates live under `clients/`:
 - `clients/postgres-kafka-storage/` — PostgreSQL 16 + Redpanda (Kafka) + Zilla Docker Compose & Python storage/query bridges
 - `clients/zilla-gateway/zilla.yaml` — Declarative HTTP + SSE ↔ Kafka edge gateway
 - `clients/react-ledger-app/` — Standalone Vite + React 19 + TypeScript UI
+- `clients/offline-pos-app/` — Offline-first React PWA with IndexedDB outbox + Lean-generated TypeScript kernel (`src/generated/posKernel.ts`) + live SSE sync
 
 ---
 

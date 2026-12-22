@@ -8,6 +8,8 @@
 #endif
 
 extern void lean_initialize_runtime_module(void);
+extern void lean_initialize_thread(void);
+extern void lean_finalize_thread(void);
 extern lean_object *LEAN_REGISTRY_INIT(uint8_t builtin);
 
 /* Universal single-source ABI exported by any Lean pipeline registry */
@@ -38,6 +40,14 @@ int pipeline_runtime_init(void) {
     lean_io_mark_end_initialization();
     g_runtime_initialized = 1;
     return 0;
+}
+
+void pipeline_thread_init(void) {
+    lean_initialize_thread();
+}
+
+void pipeline_thread_finalize(void) {
+    lean_finalize_thread();
 }
 
 static char *copy_lean_string(lean_object *str_obj) {

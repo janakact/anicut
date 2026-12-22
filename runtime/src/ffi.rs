@@ -3,6 +3,8 @@ use std::sync::Once;
 
 extern "C" {
     fn pipeline_runtime_init() -> c_int;
+    fn pipeline_thread_init();
+    fn pipeline_thread_finalize();
     fn pipeline_free_string(s: *mut c_char);
 
     fn pipeline_list_json() -> *mut c_char;
@@ -23,6 +25,17 @@ pub fn ensure_runtime_init() {
         let rc = unsafe { pipeline_runtime_init() };
         assert_eq!(rc, 0, "Failed to initialize Lean 4 runtime module");
     });
+}
+
+/// Initialize Lean 4 thread-local allocator state on a spawned Rust worker thread.
+pub fn init_lean_thread() {
+    ensure_runtime_init();
+    unsafe { pipeline_thread_init() };
+}
+
+/// Finalize Lean 4 thread-local state before a spawned Rust worker thread exits.
+pub fn finalize_lean_thread() {
+    unsafe { pipeline_thread_finalize() };
 }
 
 fn take_c_string(ptr: *mut c_char) -> String {
@@ -183,10 +196,17 @@ pub fn parse_u64_field(line: &str, key: &str) -> Result<u64, String> {
 }
 
 pub fn extract_json_array_for_key(json: &str, key: &str) -> Option<String> {
-    let needle = format!("\"{key}\":[");
-    let pos = json.find(&needle)?;
-    let start = pos + needle.len() - 1;
+    let key_pat = format!("\"{key}\"");
+    let pos = json.find(&key_pat)?;
+    let rest = &json[pos + key_pat.len()..];
+    let colon_idx = rest.find(':')?;
+    let after_colon = &rest[colon_idx + 1..];
+    let trimmed_offset = after_colon.len() - after_colon.trim_start().len();
+    let start = pos + key_pat.len() + colon_idx + 1 + trimmed_offset;
     let bytes = json.as_bytes();
+    if bytes.get(start) != Some(&b'[') {
+        return None;
+    }
     let mut depth: i32 = 0;
     let mut in_str = false;
     let mut esc = false;

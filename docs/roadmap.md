@@ -9,6 +9,13 @@ Planned engineering milestones for `anicut`.
 - **Six Verified Examples:** Clinical Privacy, Widget & Gadget Processor, Order & Payment Scatter-Gather, Bend 2 `#lab` Wrap-Around Grid Arena, Crash-Resilient Double-Entry Ledger, and PostgreSQL-Backed Ledger (`DbPort`).
 - **External Client Stack (`clients/`):** PostgreSQL 16 + Redpanda (Kafka) storage/query workers, automated OS `SIGKILL` recovery & SQL pushdown tests, Aklivity Zilla HTTP/SSE gateway, and standalone React client.
 
+## Completed in `v0.2.0` (Distributed Offline-First Support)
+
+- **Extended Storage & Nested Wire Contracts:** Signed `Int` conservation helpers (`dbIntSumOver`) in `Anicut/Core/DbPort.lean`, versioned assume-guarantee `TrustedVersionedDb` (`getMany`, optimistic CAS `putIfVersion`, incremental `querySince` cursors) in `Anicut/Distributed/VersionedDb.lean`, zero-dependency recursive JSON codec (`Anicut/Compile/Json.lean`), and nested `FieldType` (`int`, `list`, `object`) + `SyncManifest` in `Anicut/Compile/Manifest.lean`.
+- **Distributed Offline-First Formalisms:** Partitioned N-client + 1-server model (`Anicut/Distributed/SyncMachine.lean`), `IdempotentReceiver` + per-device `CausalSequencer` (`Anicut/Patterns/IdempotentReceiver.lean`), speculative client `Reconcilable` (`Anicut/Distributed/Reconcile.lean`), and verified CRDTs (`PNCounter`, `LWWRegister`, `GSet`).
+- **Shared Client Code Generation:** Target-independent `KernelIR` (`Anicut/Compile/KernelIR.lean`), strict TypeScript emitter (`Anicut/Compile/TsEmit.lean`), `anicut-emit` CLI, and automated Lean-vs-TS differential conformance tests (`scripts/test_ts_conformance.sh`).
+- **Multi-Tenant HTTP/SSE Runtime & Showcase:** Thread-safe Lean FFI + `TenantActorPool` with LRU eviction and `POST /sync/push`, `GET /sync/pull`, `GET /sync/stream` (SSE) in `runtime/`, validated by `Examples/OfflinePosSync/` (7 zero-`sorry` invariants) and `clients/offline-pos-app/`.
+
 ## Next Milestones
 
 1. **Double-Entry Ledger Extensions**
