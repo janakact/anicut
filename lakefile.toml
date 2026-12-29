@@ -28,3 +28,7 @@ root = "Examples.SiteGenerator"
 [[lean_exe]]
 name = "anicut-emit"
 root = "Examples.OfflinePosSync.EmitClient"
+
+[[lean_exe]]
+name = "anicut-schema"
+root = "Anicut.Tools.SchemaCli"

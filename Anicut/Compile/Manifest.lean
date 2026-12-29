@@ -1,4 +1,5 @@
 import Anicut.Core.Machine
+import Anicut.Core.SchemaEvolution
 import Anicut.Compile.Json
 
 /-!
@@ -204,6 +205,93 @@ def TheoremSpec.toJson (t : TheoremSpec) : String :=
     ("verified", jsonBool t.verified)
   ]
 
+/-- Serialize a `FieldImpact` to JSON for release migration audits. -/
+def fieldImpactToJson : FieldImpact → String
+  | .added f defRule =>
+    jsonObj [("kind", jsonStr "added"), ("field", jsonStr f), ("detail", jsonStr defRule)]
+  | .renamed oldF newF =>
+    jsonObj [("kind", jsonStr "renamed"), ("field", jsonStr oldF), ("newField", jsonStr newF)]
+  | .transformed f desc =>
+    jsonObj [("kind", jsonStr "transformed"), ("field", jsonStr f), ("detail", jsonStr desc)]
+  | .narrowed f desc =>
+    jsonObj [("kind", jsonStr "narrowed"), ("field", jsonStr f), ("detail", jsonStr desc)]
+  | .dropped f reason =>
+    jsonObj [("kind", jsonStr "dropped"), ("field", jsonStr f), ("detail", jsonStr reason)]
+
+/-- Kernel-reflected schema migration audit entry (`Reflect.lean`: `kernelMigration%`). -/
+structure MigrationAuditEntry where
+  fromVersion    : Nat
+  toVersion      : Nat
+  classification : String            -- "LOSSLESS" | "EXPLICIT_IMPACT"
+  impacts        : List FieldImpact
+  proofTheorem   : String            -- Lean declaration name verified with zero sorry
+  axioms         : List String       -- Must be standard Lean axioms only
+  verified       : Bool              -- true iff zero sorryAx and only standard axioms
+  deriving Repr
+
+def MigrationAuditEntry.toJson (m : MigrationAuditEntry) : String :=
+  jsonObj [
+    ("fromVersion", toString m.fromVersion),
+    ("toVersion", toString m.toVersion),
+    ("classification", jsonStr m.classification),
+    ("impacts", jsonArr (m.impacts.map fieldImpactToJson)),
+    ("proofTheorem", jsonStr m.proofTheorem),
+    ("axioms", jsonArr (m.axioms.map jsonStr)),
+    ("verified", jsonBool m.verified)
+  ]
+
+/-- Trust tier classification for TCB / handwritten-glue accounting. -/
+inductive TrustTier where
+  | kernelProved
+  | generated
+  | sharedRuntime
+  | handwrittenGlue
+  deriving Repr, DecidableEq
+
+def TrustTier.toString : TrustTier → String
+  | .kernelProved    => "kernel-proved"
+  | .generated       => "generated"
+  | .sharedRuntime   => "shared-runtime"
+  | .handwrittenGlue => "handwritten-glue"
+
+/-- Single file or boundary entry tracked in the project's Trust Boundary (TCB) ledger. -/
+structure TrustBoundaryEntry where
+  path     : String
+  tier     : TrustTier
+  loc      : Nat
+  reason   : String := ""
+  verified : Bool := true
+  deriving Repr
+
+def TrustBoundaryEntry.toJson (e : TrustBoundaryEntry) : String :=
+  jsonObj [
+    ("path", jsonStr e.path),
+    ("tier", jsonStr e.tier.toString),
+    ("loc", toString e.loc),
+    ("reason", jsonStr e.reason),
+    ("verified", jsonBool e.verified)
+  ]
+
+/-- Summary of verified vs. generated vs. handwritten glue (target: 0 handwritten LOC). -/
+structure TrustBoundarySummary where
+  maxHandwrittenLoc : Nat := 0
+  entries           : List TrustBoundaryEntry := []
+  deriving Repr
+
+def TrustBoundarySummary.handwrittenLoc (tb : TrustBoundarySummary) : Nat :=
+  (tb.entries.filter (fun e => e.tier == .handwrittenGlue)).foldl (fun acc e => acc + e.loc) 0
+
+def TrustBoundarySummary.withinCap (tb : TrustBoundarySummary) : Bool :=
+  tb.handwrittenLoc ≤ tb.maxHandwrittenLoc
+
+def TrustBoundarySummary.toJson (tb : TrustBoundarySummary) : String :=
+  jsonObj [
+    ("maxHandwrittenLoc", toString tb.maxHandwrittenLoc),
+    ("handwrittenLoc", toString tb.handwrittenLoc),
+    ("withinCap", jsonBool tb.withinCap),
+    ("entries", jsonArr (tb.entries.map TrustBoundaryEntry.toJson))
+  ]
+
 /-- Optional offline-first dual client/server sync contract metadata. -/
 structure SyncManifest where
   clientCommands      : List FieldSpec := []
@@ -222,20 +310,24 @@ def SyncManifest.toJson (s : SyncManifest) : String :=
 
 /-- Complete single-source manifest compiled from Lean 4 for the Rust runtime & Browser UI. -/
 structure PipelineManifest where
-  id              : String
-  title           : String
-  subtitle        : String
-  description     : String
-  specFile        : String
-  isStateful      : Bool
-  inputTypeName   : String
-  inputSchema     : List FieldSpec
-  ports           : List PortSpec
-  topology        : TopologyIR
-  presets         : List PresetSpec
-  sampleScenario  : String
-  theorems        : List TheoremSpec
-  sync            : Option SyncManifest := none
+  id                     : String
+  title                  : String
+  subtitle               : String
+  description            : String
+  specFile               : String
+  isStateful             : Bool
+  inputTypeName          : String
+  inputSchema            : List FieldSpec
+  ports                  : List PortSpec
+  topology               : TopologyIR
+  presets                : List PresetSpec
+  sampleScenario         : String
+  theorems               : List TheoremSpec
+  sync                   : Option SyncManifest := none
+  schemaVersion          : Option Nat := none
+  supportedProtocolRange : Option (Nat × Nat) := none
+  migrations             : List MigrationAuditEntry := []
+  trustBoundary          : Option TrustBoundarySummary := none
   deriving Repr
 
 def PipelineManifest.toJson (m : PipelineManifest) : String :=
@@ -254,9 +346,23 @@ def PipelineManifest.toJson (m : PipelineManifest) : String :=
     ("sampleScenario", jsonStr m.sampleScenario),
     ("theorems", jsonArr (m.theorems.map TheoremSpec.toJson))
   ]
-  match m.sync with
-  | none => jsonObj base
-  | some s => jsonObj (base ++ [("sync", s.toJson)])
+  let withSync := match m.sync with
+    | none => base
+    | some s => base ++ [("sync", s.toJson)]
+  let withSchemaVer := match m.schemaVersion with
+    | none => withSync
+    | some v => withSync ++ [("schemaVersion", toString v)]
+  let withProto := match m.supportedProtocolRange with
+    | none => withSchemaVer
+    | some (lo, hi) =>
+      withSchemaVer ++ [("supportedProtocolRange", jsonObj [("min", toString lo), ("max", toString hi)])]
+  let withMigs :=
+    if m.migrations.isEmpty then withProto
+    else withProto ++ [("migrations", jsonArr (m.migrations.map MigrationAuditEntry.toJson))]
+  let withTcb := match m.trustBoundary with
+    | none => withMigs
+    | some tb => withMigs ++ [("trustBoundary", tb.toJson)]
+  jsonObj withTcb
 
 /-! ### Generic Existential Runtime Handle (Uniform C FFI Across All Pipelines) -/
 

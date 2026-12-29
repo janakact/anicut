@@ -4,6 +4,7 @@ import Examples.OrderGateway
 import Examples.GridArena
 import Examples.DoubleEntryLedger
 import Examples.DbBackedLedger
+import Examples.SchemaEvolutionDemo
 
 /-!
 # CI Verification Gate (`CheckSpecs.lean`)
@@ -24,6 +25,7 @@ open Examples.OrderGateway
 open Examples.GridArena
 open Examples.DoubleEntryLedger
 open Examples.DbBackedLedger
+open Examples.SchemaEvolutionDemo
 
 /-- Type-level contract checks (fail to compile if any Spec theorem is missing or weakened). -/
 example : VerifiedMedicalPipeline := verifiedMedicalPipeline
@@ -32,6 +34,7 @@ example : VerifiedOrderGateway := verifiedOrderGateway
 example : VerifiedGridArena := verifiedGridArena
 example : VerifiedLedger := verifiedLedger
 example : VerifiedDbLedger := verifiedDbLedger
+example : VerifiedSchemaEvolutionDemo := verifiedSchemaEvolutionDemo
 
 #print axioms verifiedMedicalPipeline
 #print axioms verifiedWidgetGadgetProcessor
@@ -39,5 +42,6 @@ example : VerifiedDbLedger := verifiedDbLedger
 #print axioms verifiedGridArena
 #print axioms verifiedLedger
 #print axioms verifiedDbLedger
+#print axioms verifiedSchemaEvolutionDemo
 
 end Examples.CheckSpecs

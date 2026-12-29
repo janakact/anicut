@@ -1,5 +1,6 @@
 import Anicut.Compile.KernelIR
 import Anicut.Compile.Json
+import Anicut.Compile.Manifest
 
 /-!
 # TypeScript Client Code Emitter (`Anicut/Compile/TsEmit.lean`)
@@ -139,11 +140,73 @@ private def emitFn (f : KFn) : String :=
   let ps := String.intercalate ", " (f.params.map fun (n, t) => s!"{n}: {t.toTs}")
   s!"{docStr}export function {f.name}({ps}): {f.retType.toTs} \{\n  return {emitExpr f.body};\n}\n"
 
-/-- Emit a complete strict TypeScript file for `m : KModule`. -/
+/-! ### Deterministic `@anicut-generated` Content Stamping (TCB Integrity) -/
+
+private def hexDigit (n : UInt64) : Char :=
+  match n.toNat with
+  | 0 => '0' | 1 => '1' | 2 => '2' | 3 => '3'
+  | 4 => '4' | 5 => '5' | 6 => '6' | 7 => '7'
+  | 8 => '8' | 9 => '9' | 10 => 'a' | 11 => 'b'
+  | 12 => 'c' | 13 => 'd' | 14 => 'e' | _ => 'f'
+
+/-- Deterministic 64-bit FNV-1a hex digest over UTF-8 bytes (zero external dependencies). -/
+def fnv1a64Hex (s : String) : String :=
+  let offsetBasis : UInt64 := 0xcbf29ce484222325
+  let prime : UInt64 := 0x00000100000001b3
+  let h := s.toUTF8.foldl (fun acc b => (acc ^^^ b.toUInt64) * prime) offsetBasis
+  let rec go (shift : Nat) (acc : List Char) : List Char :=
+    match shift with
+    | 0 => acc
+    | k + 1 =>
+      let nib := (h >>> (UInt64.ofNat (k * 4))) &&& 0xf
+      go k (acc ++ [hexDigit nib])
+  String.ofList (go 16 [])
+
+def generatedStampPrefix : String := "// @anicut-generated fnv1a64:"
+
+/-- Prepend a tamper-evident `@anicut-generated` content digest line to emitted code. -/
+def stampGeneratedTs (body : String) : String :=
+  s!"{generatedStampPrefix}{fnv1a64Hex body}\n{body}"
+
+/--
+Verify whether `content` begins with a valid `@anicut-generated fnv1a64:<digest>` line
+whose digest matches the exact remaining file body.
+Returns `none` if the file is not marked `@anicut-generated`, `some true` if untouched,
+or `some false` if a generated file was manually edited / tampered with.
+-/
+def verifyGeneratedTsStamp (content : String) : Option Bool :=
+  let lines := content.splitOn "\n"
+  match lines with
+  | [] => none
+  | first :: rest =>
+    if first.startsWith generatedStampPrefix then
+      let recorded := (first.drop generatedStampPrefix.length).toString.trimAscii.toString
+      let body := String.intercalate "\n" rest
+      some (recorded == fnv1a64Hex body)
+    else
+      none
+
+/-- Emit a complete strict TypeScript file for `m : KModule`, stamped with `@anicut-generated`. -/
 def emitTsModule (m : KModule) : String :=
   let header := if m.doc.isEmpty then "" else s!"// Module: {m.name} — {m.doc}\n"
   let typeBlock := String.intercalate "\n" (m.types.map emitTypeDecl)
   let fnBlock := String.intercalate "\n" (m.functions.map emitFn)
-  header ++ tsRuntimePrelude ++ "\n" ++ typeBlock ++ "\n" ++ fnBlock
+  stampGeneratedTs (header ++ tsRuntimePrelude ++ "\n" ++ typeBlock ++ "\n" ++ fnBlock)
+
+/--
+Emit a complete strict TypeScript schema-migration & event-upcaster module for `m : KModule`,
+embedding `SCHEMA_VERSION`, `MIN_SUPPORTED_SCHEMA_VERSION`, and `SCHEMA_MIGRATION_AUDIT`
+compiled directly from Lean 4 kernel-reflected `MigrationAuditEntry` metadata.
+-/
+def emitMigrationTs (m : KModule) (schemaVersion minSupportedVer : Nat)
+    (audits : List MigrationAuditEntry) : String :=
+  let header := if m.doc.isEmpty then "" else s!"// Module: {m.name} — {m.doc}\n"
+  let metaBlock :=
+    s!"export const SCHEMA_VERSION = {schemaVersion};\n" ++
+    s!"export const MIN_SUPPORTED_SCHEMA_VERSION = {minSupportedVer};\n" ++
+    s!"export const SCHEMA_MIGRATION_AUDIT = {jsonArr (audits.map MigrationAuditEntry.toJson)} as const;\n"
+  let typeBlock := String.intercalate "\n" (m.types.map emitTypeDecl)
+  let fnBlock := String.intercalate "\n" (m.functions.map emitFn)
+  stampGeneratedTs (header ++ tsRuntimePrelude ++ "\n" ++ metaBlock ++ "\n" ++ typeBlock ++ "\n" ++ fnBlock)
 
 end Anicut.Compile
