@@ -27,6 +27,7 @@ import Anicut.Distributed.Crdt.GSet
 import Anicut.Compile.Json
 import Anicut.Compile.Manifest
 import Anicut.Compile.Reflect
+import Anicut.Compile.GraphReflect
 import Anicut.Compile.GenericFFI
 import Anicut.Compile.KernelIR
 import Anicut.Compile.TsEmit

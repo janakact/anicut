@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Examples | Anicut</title>
+<meta name="description" content="Explore each Anicut example as a colorful 3D Lean 4 proof graph. Hover any theorem in the side legend to highlight its vertices and external theorem dependencies." />
+<link rel="icon" type="image/svg+xml" href="assets/anicut-logo.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #090b0f;
+    --surface: rgba(15, 23, 38, 0.78);
+    --subtle: rgba(30, 41, 59, 0.68);
+    --ink: #f8fafc;
+    --muted: #94a3b8;
+    --faint: #64748b;
+    --line: rgba(148, 163, 184, 0.16);
+    --line-strong: rgba(148, 163, 184, 0.30);
+    --accent: #38bdf8;
+    --accent-soft: rgba(16, 185, 129, 0.16);
+    --warn: #f0abfc;
+    --warn-soft: rgba(217, 70, 239, 0.16);
+    --danger: #fca5a5;
+    --danger-soft: rgba(239, 68, 68, 0.16);
+    --serif: 'Newsreader', Georgia, serif;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 14% 10%, rgba(16, 185, 129, 0.12), transparent 36%),
+      radial-gradient(circle at 86% 14%, rgba(168, 85, 247, 0.12), transparent 38%),
+      radial-gradient(circle at 50% 90%, rgba(14, 165, 233, 0.10), transparent 42%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    background: rgba(9, 11, 15, 0.80);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 13px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 26px; height: 26px; border-radius: 6px; display: block; }
+  .nav-links { display: flex; gap: 22px; font-size: 14.5px; font-weight: 500; }
+  .nav-links a { color: var(--muted); }
+  .nav-links a:hover, .nav-links a.active { color: var(--ink); text-decoration: none; }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 40px 24px 72px; }
+
+  h1 {
+    margin: 0 0 8px;
+    font-family: var(--serif);
+    font-size: clamp(32px, 4.4vw, 44px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .sub { margin: 0 0 26px; font-size: 17px; color: var(--muted); max-width: 680px; }
+
+  /* Colorful Example Selector Tabs */
+  .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+  .tab {
+    cursor: pointer;
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1.5px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 600;
+    font-family: var(--sans);
+    transition: transform 0.15s, background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .tab:hover { transform: translateY(-1px); color: var(--ink); border-color: var(--line-strong); }
+  .tab.active[data-ex="ledger"]   { background: linear-gradient(120deg, #2563eb, #06b6d4); border-color: transparent; color: #fff; box-shadow: 0 8px 20px rgba(37,99,235,0.25); }
+  .tab.active[data-ex="upgrades"] { background: linear-gradient(120deg, #7c3aed, #ec4899); border-color: transparent; color: #fff; box-shadow: 0 8px 20px rgba(147,51,234,0.25); }
+  .tab.active[data-ex="shop"]     { background: linear-gradient(120deg, #059669, #10b981); border-color: transparent; color: #fff; box-shadow: 0 8px 20px rgba(5,150,105,0.25); }
+  .tab.active[data-ex="maze"]     { background: linear-gradient(120deg, #f59e0b, #ea580c); border-color: transparent; color: #fff; box-shadow: 0 8px 20px rgba(234,88,12,0.25); }
+
+  /* 3D Molecular Proof Graph Showcase */
+  .molecule-shell {
+    background:
+      radial-gradient(circle at 18% 22%, rgba(56, 189, 248, 0.16), transparent 45%),
+      radial-gradient(circle at 82% 24%, rgba(217, 70, 239, 0.16), transparent 46%),
+      radial-gradient(circle at 52% 84%, rgba(16, 185, 129, 0.13), transparent 48%),
+      #070b14;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(7, 11, 20, 0.22);
+    color: #f1f5f9;
+    margin-bottom: 26px;
+  }
+  .mol-layout {
+    display: grid;
+    grid-template-columns: 310px minmax(0, 1fr);
+    min-height: 490px;
+  }
+  @media (max-width: 820px) { .mol-layout { grid-template-columns: 1fr; } }
+
+  .mol-sidebar {
+    border-right: 1px solid rgba(148, 163, 184, 0.16);
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: rgba(11, 17, 30, 0.65);
+  }
+  @media (max-width: 820px) {
+    .mol-sidebar { border-right: none; border-top: 1px solid rgba(148, 163, 184, 0.16); order: 2; }
+  }
+  .side-title { font-size: 14px; font-weight: 600; color: #fff; margin: 0; }
+  .side-hint { font-size: 12.5px; color: #94a3b8; margin: -6px 0 2px; }
+
+  .atom-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 11px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    font-size: 11.5px;
+    color: #cbd5e1;
+  }
+  .ak-pill { display: inline-flex; align-items: center; gap: 6px; }
+  .ak-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  .thm-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    overflow-y: auto;
+    max-height: 330px;
+  }
+  .thm-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.02);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .thm-row:hover, .thm-row.active {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.55);
+  }
+  .thm-row.ext-row:hover, .thm-row.ext-row.active {
+    background: rgba(200, 90, 106, 0.14);
+    border-color: rgba(200, 90, 106, 0.52);
+  }
+  .thm-row-name { font-size: 13.5px; font-weight: 500; color: #f8fafc; line-height: 1.3; }
+  .thm-row-kind { font-size: 11px; color: #94a3b8; }
+
+  .mol-stage-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .mol-stage {
+    position: relative;
+    flex: 1;
+    min-height: 360px;
+    cursor: grab;
+  }
+  @media (max-width: 820px) { .mol-stage { min-height: 300px; height: 300px; } }
+  .mol-stage:active { cursor: grabbing; }
+  .mol-stage canvas { width: 100%; height: 100%; display: block; }
+
+  .mol-controls {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 8px;
+    z-index: 6;
+  }
+  .mol-btn {
+    cursor: pointer;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    color: #e2e8f0;
+    text-decoration: none;
+  }
+  .mol-btn:hover { background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; color: #fff; text-decoration: none; }
+
+  .mol-inspector {
+    padding: 14px 18px;
+    min-height: 152px;
+    background: rgba(9, 15, 27, 0.88);
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .mi-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+  }
+  .mi-title { font-size: 15.5px; font-weight: 600; color: #fef08a; }
+  .mi-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+  }
+  .mi-meaning { font-size: 13.5px; color: #cbd5e1; margin: 0 0 8px; line-height: 1.45; }
+  .mi-stmt {
+    margin: 0;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: rgba(2, 6, 23, 0.72);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #e2e8f0;
+    overflow-x: auto;
+  }
+  .mi-deps {
+    margin-top: 8px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+  }
+  .dep-chip {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+  }
+
+  /* Compact Live Interactive Sandbox Below Molecule */
+  .sandbox-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px;
+    box-shadow: 0 10px 28px rgba(19, 27, 23, 0.04);
+  }
+  .sandbox-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .sandbox-head h2 { margin: 0; font-family: var(--serif); font-size: 24px; font-weight: 500; }
+  .sandbox-head span { font-size: 14px; color: var(--muted); }
+
+  .sandbox-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--subtle);
+    border-radius: 8px;
+    font-size: 15px;
+  }
+  .stat-row strong { font-family: var(--mono); font-weight: 600; }
+  .stat-total { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  .demo-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .btn {
+    cursor: pointer;
+    padding: 8px 15px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--sans);
+  }
+  .btn:hover { border-color: var(--ink); }
+  .btn-primary {
+    background: linear-gradient(120deg, #0f766e, #0284c7);
+    border-color: transparent;
+    color: #fff;
+  }
+
+  .status-msg {
+    font-size: 14.5px;
+    padding: 11px 14px;
+    border-radius: 8px;
+    background: var(--subtle);
+    color: var(--ink);
+  }
+  .status-msg.ok { background: var(--accent-soft); color: #6ee7b7; }
+  .status-msg.warn { background: var(--warn-soft); color: var(--warn); }
+  .status-msg.bad { background: var(--danger-soft); color: var(--danger); }
+
+  .schema-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 680px) { .schema-pair { grid-template-columns: 1fr; } }
+  .schema-card {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 13px 15px;
+    background: rgba(2, 6, 23, 0.68);
+    font-family: var(--mono);
+    font-size: 13.5px;
+    color: #e2e8f0;
+  }
+  .schema-card .ver { font-family: var(--sans); font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .field-add { color: #34d399; font-weight: 600; }
+  .field-drop { color: #f0abfc; text-decoration: line-through; }
+
+  .maze-flex { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
+  .maze-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 48px);
+    grid-template-rows: repeat(5, 48px);
+    gap: 4px;
+    padding: 8px;
+    background: rgba(2, 6, 23, 0.65);
+    border: 1px dashed var(--line-strong);
+    border-radius: 8px;
+  }
+  .cell {
+    border-radius: 5px;
+    background: rgba(30, 41, 59, 0.72);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+  }
+  .cell.wall { background: rgba(71, 85, 105, 0.55); color: #94a3b8; font-size: 12px; }
+  .cell.wall.bump { background: var(--danger-soft); border-color: var(--danger); }
+  .cell.flag { background: rgba(251, 191, 36, 0.18); border-color: #fbbf24; }
+  .cell.player { background: rgba(16, 185, 129, 0.22); border: 2px solid #34d399; color: #34d399; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 70px); gap: 6px; }
+  .dpad button {
+    padding: 7px; font-size: 13.5px; border-radius: 6px;
+    border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.06); color: #f8fafc; cursor: pointer;
+  }
+
+  footer {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 26px 24px 44px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: var(--faint);
+  }
+  footer a { color: var(--muted); }
+  .foot-links { display: flex; gap: 18px; flex-wrap: wrap; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <a class="brand" href="index.html">
+      <img src="assets/anicut-logo.svg" alt="Anicut logo" />
+      <span>Anicut</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">Story</a>
+      <a class="active" href="examples.html">Examples</a>
+      <a href="https://github.com/janakact/anicut" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <h1>Verified Examples as 3D Proof Graphs</h1>
+  <p class="sub">
+    Pick an example to inspect its real Lean 4 proof graph. Slide over any theorem in the side legend to highlight its vertices, edges, and external Anicut theorems.
+  </p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" type="button" data-ex="ledger" onclick="showExample('ledger')">Bank Ledger</button>
+    <button class="tab" type="button" data-ex="upgrades" onclick="showExample('upgrades')">Multi-Version Catalog</button>
+    <button class="tab" type="button" data-ex="shop" onclick="showExample('shop')">Offline Shop</button>
+    <button class="tab" type="button" data-ex="maze" onclick="showExample('maze')">Unwinnable Maze</button>
+  </div>
+
+  <!-- 3D MOLECULE PROOF GRAPH -->
+  <section class="molecule-shell">
+    <div class="mol-layout">
+      <aside class="mol-sidebar">
+        <div class="side-title" id="side-title">Bank Ledger Theorems</div>
+        <div class="side-hint">Slide over a theorem to glow its proof chain in 3D.</div>
+
+        <div class="atom-key">
+          <span class="ak-pill"><span class="ak-dot" style="background:#10b981;box-shadow:0 0 8px #10b981"></span>Theorem</span>
+          <span class="ak-pill"><span class="ak-dot" style="background:#d946ef;box-shadow:0 0 8px #d946ef"></span>Upgrade</span>
+          <span class="ak-pill"><span class="ak-dot" style="background:#f59e0b;box-shadow:0 0 8px #f59e0b"></span>System</span>
+          <span class="ak-pill"><span class="ak-dot" style="background:#c85a6a;box-shadow:0 0 8px rgba(200,90,106,0.7)"></span>External</span>
+        </div>
+
+        <div class="thm-list" id="thm-list"></div>
+      </aside>
+
+      <div class="mol-stage-col">
+        <div class="mol-stage" id="mol-stage">
+          <div class="mol-controls">
+            <button class="mol-btn" id="btn-spin" type="button" onclick="toggleMolSpin()">Pause Spin</button>
+            <button class="mol-btn" type="button" onclick="resetMol()">Reset View</button>
+          </div>
+          <canvas id="mol-canvas"></canvas>
+        </div>
+        <div class="mol-inspector">
+          <div class="mi-top">
+            <span class="mi-title" id="mi-title">Drag to rotate the 3D graph</span>
+            <span class="mi-badge" id="mi-badge">Lean 4 · 0 sorry</span>
+          </div>
+          <p class="mi-meaning" id="mi-meaning">Slide over any theorem on the left to illuminate its vertices, edges, and any external Anicut theorems it relies on.</p>
+          <pre class="mi-stmt" id="mi-stmt">Drag to rotate · Pinch or Ctrl+scroll to zoom · Hover legend to highlight</pre>
+          <div class="mi-deps" id="mi-deps"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVE SANDBOX STRIP FOR SELECTED EXAMPLE -->
+  <section class="sandbox-card" id="sb-ledger">
+    <div class="sandbox-head">
+      <h2>Try the Bank Ledger live</h2>
+      <span>A payment ledger with accounts and holds. Try moving money, overdrafting, or crashing the server: total money stays $1,500.</span>
+    </div>
+    <div class="sandbox-grid">
+      <div class="stat-row"><span>Alice</span><strong id="ld-alice">$1,000</strong></div>
+      <div class="stat-row"><span>Bob</span><strong id="ld-bob">$500</strong></div>
+      <div class="stat-row"><span>Pending Hold</span><strong id="ld-hold">$0</strong></div>
+      <div class="stat-row stat-total"><span>Total in System</span><strong id="ld-total">$1,500</strong></div>
+    </div>
+    <div class="demo-actions">
+      <button class="btn btn-primary" type="button" onclick="ledgerSend()">Send $100</button>
+      <button class="btn" type="button" onclick="ledgerOverdraft()">Try $5,000 overdraft</button>
+      <button class="btn" type="button" onclick="ledgerCrash()">Crash &amp; restore</button>
+      <button class="btn" type="button" onclick="ledgerReset()">Reset</button>
+    </div>
+    <div class="status-msg" id="ld-msg">Ready. Total money starts at $1,500.</div>
+  </section>
+
+  <section class="sandbox-card hidden" id="sb-upgrades">
+    <div class="sandbox-head">
+      <h2>Try the Multi-Version Catalog live</h2>
+      <span>A store inventory evolving from v1 to v2 (adding supplier ID) to v3 (retiring legacyTaxCode). See how lossless additions and explicit field drops are proved across versions.</span>
+    </div>
+    <div class="demo-actions" style="margin-top:0">
+      <button class="btn btn-primary" id="upg-btn-12" type="button" onclick="showUpgrade(1)">v1 → v2 (Add field)</button>
+      <button class="btn" id="upg-btn-23" type="button" onclick="showUpgrade(2)">v2 → v3 (Remove field)</button>
+    </div>
+    <div class="schema-pair">
+      <div class="schema-card" id="upg-before"></div>
+      <div class="schema-card" id="upg-after"></div>
+    </div>
+    <div class="status-msg ok" id="upg-msg"></div>
+  </section>
+
+  <section class="sandbox-card hidden" id="sb-shop">
+    <div class="sandbox-head">
+      <h2>Try the Offline Shop Register live</h2>
+      <span>A cash register taking sales without internet and syncing over spotty Wi-Fi. Retries never double-charge or lose stock.</span>
+    </div>
+    <div class="sandbox-grid">
+      <div class="stat-row"><span>Store Stock (Coffee)</span><strong id="sh-stock">10</strong></div>
+      <div class="stat-row"><span>Recorded Sales</span><strong id="sh-sales">0</strong></div>
+      <div class="stat-row stat-total"><span>Cash Collected</span><strong id="sh-cash">$0</strong></div>
+    </div>
+    <div class="demo-actions">
+      <button class="btn btn-primary" type="button" onclick="shopSell()">Sell 1 coffee ($5)</button>
+      <button class="btn" type="button" onclick="shopDuplicate()">Send duplicate retry</button>
+      <button class="btn" type="button" onclick="shopReset()">Reset</button>
+    </div>
+    <div class="status-msg" id="sh-msg">Online or offline, every sale gets a unique ID.</div>
+  </section>
+
+  <section class="sandbox-card hidden" id="sb-maze">
+    <div class="sandbox-head">
+      <h2>Try the 5x5 Wrap-Around Maze live</h2>
+      <span>Walk off any edge to wrap around to the opposite side. Lean proved no sequence of moves can ever reach the walled-off flag.</span>
+    </div>
+    <div class="maze-flex">
+      <div class="maze-grid" id="maze-grid"></div>
+      <div>
+        <div class="dpad">
+          <span></span>
+          <button type="button" onclick="mazeMove('up')">Up</button>
+          <span></span>
+          <button type="button" onclick="mazeMove('left')">Left</button>
+          <button type="button" onclick="mazeReset()">Reset</button>
+          <button type="button" onclick="mazeMove('right')">Right</button>
+          <span></span>
+          <button type="button" onclick="mazeMove('down')">Down</button>
+          <span></span>
+        </div>
+        <div class="status-msg" id="maze-msg" style="margin-top:12px;max-width:340px">Start at top-left. Try wrapping off the left or top edge.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div><strong>Anicut</strong> · Apache-2.0</div>
+  <div class="foot-links">
+    <a href="index.html">Back to Story</a>
+    <a href="llms.txt" target="_blank" rel="noopener">llms.txt</a>
+    <a href="integration-report.html">Full Proof Report</a>
+    <a href="https://github.com/janakact/anicut" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</footer>
+
+<script src="data/site-data.js"></script>
+<script src="data/proof-graph.js"></script>
+<script src="assets/molecule-graph.js"></script>
+<script>
+const EXAMPLES = ['ledger', 'upgrades', 'shop', 'maze'];
+const TITLES = {
+  ledger: 'Bank Ledger Proof Graph',
+  upgrades: 'Multi-Version Catalog Proof Graph',
+  shop: 'Offline Shop Proof Graph',
+  maze: 'Unwinnable Maze Proof Graph'
+};
+let activeEx = 'ledger';
+
+const mol = window.AnicutMolecule.create({
+  canvas: document.getElementById('mol-canvas'),
+  container: document.getElementById('mol-stage'),
+  rawGraph: window.ANICUT_PROOF_GRAPH || { nodes: [], links: [] },
+  domain: 'ledger',
+  onFocusChange(node, deps) {
+    document.querySelectorAll('.thm-row').forEach(el => {
+      el.classList.toggle('active', node && el.dataset.id === node.id);
+    });
+    if (!node) {
+      document.getElementById('mi-title').textContent = TITLES[activeEx] + ' (Drag to rotate)';
+      document.getElementById('mi-badge').textContent = 'Lean 4 · 0 sorry';
+      document.getElementById('mi-meaning').textContent = 'Slide over any theorem on the left to illuminate its vertices, edges, and external Anicut theorems.';
+      document.getElementById('mi-stmt').textContent = 'Drag to rotate · Pinch or Ctrl+scroll to zoom · Click any glowing vertex to lock';
+      document.getElementById('mi-deps').innerHTML = '';
+      return;
+    }
+    const st = window.AnicutMolecule.ATOM_STYLES[node.kind] || window.AnicutMolecule.ATOM_STYLES.core;
+    document.getElementById('mi-title').textContent = node.title.replace(/^External:\s*/, '');
+    document.getElementById('mi-title').style.color = st.hi;
+    const badgeEl = document.getElementById('mi-badge');
+    if (node.location) {
+      const parts = node.location.split(':');
+      const ghUrl = `https://github.com/janakact/anicut/blob/main/${parts[0]}${parts[1] ? '#L' + parts[1] : ''}`;
+      badgeEl.innerHTML = `<a href="${ghUrl}" target="_blank" rel="noopener" style="color:inherit">${node.location}</a> · 0 sorry`;
+    } else {
+      badgeEl.textContent = `${st.label} · 0 sorry`;
+    }
+    document.getElementById('mi-meaning').textContent = node.meaning;
+    document.getElementById('mi-stmt').textContent = node.statement;
+    const extDeps = deps.filter(d => d.kind === 'external' || d.kind === 'core');
+    const depsMount = document.getElementById('mi-deps');
+    depsMount.innerHTML = extDeps.length
+      ? '<span style="color:#94a3b8;align-self:center">Relies on external theorems:</span>' +
+        extDeps.map(d => `<span class="dep-chip">${d.title.replace(/^External:\s*/, '')}</span>`).join('')
+      : '';
+  }
+});
+
+function renderSideLegend() {
+  const list = document.getElementById('thm-list');
+  list.innerHTML = '';
+  document.getElementById('side-title').textContent = TITLES[activeEx];
+
+  const nodes = mol.getNodes();
+  const order = { theorem: 0, migration: 1, external: 2, system: 3, core: 4 };
+  const sorted = [...nodes].sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9));
+
+  for (const n of sorted) {
+    if (n.kind === 'core') continue;
+    const st = window.AnicutMolecule.ATOM_STYLES[n.kind] || window.AnicutMolecule.ATOM_STYLES.core;
+    const row = document.createElement('div');
+    row.className = 'thm-row' + (n.kind === 'external' ? ' ext-row' : '');
+    row.dataset.id = n.id;
+    const cleanTitle = n.title.replace(/^External:\s*/, '');
+    row.innerHTML =
+      `<span class="ak-dot" style="background:${st.mid};box-shadow:0 0 9px ${st.mid}"></span>` +
+      `<div><div class="thm-row-name">${cleanTitle}</div><div class="thm-row-kind">${st.label}</div></div>`;
+    row.addEventListener('mouseenter', () => mol.hoverNode(n.id));
+    row.addEventListener('mouseleave', () => mol.hoverNode(null));
+    row.addEventListener('click', () => mol.lockNode(n.id));
+    list.appendChild(row);
+  }
+}
+
+function showExample(name) {
+  activeEx = name;
+  for (const id of EXAMPLES) {
+    document.getElementById('sb-' + id).classList.toggle('hidden', id !== name);
+  }
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.ex === name);
+  });
+  mol.setDomain(name);
+  renderSideLegend();
+}
+
+function toggleMolSpin() {
+  const spinning = mol.toggleSpin();
+  document.getElementById('btn-spin').textContent = spinning ? 'Pause Spin' : 'Resume Spin';
+}
+function resetMol() {
+  mol.reset();
+  document.getElementById('btn-spin').textContent = 'Pause Spin';
+}
+
+/* --- Live Interactive Sandboxes --- */
+let ld = { alice: 1000, bob: 500, hold: 0 };
+function renderLedger(msg, cls) {
+  document.getElementById('ld-alice').textContent = '$' + ld.alice.toLocaleString();
+  document.getElementById('ld-bob').textContent = '$' + ld.bob.toLocaleString();
+  document.getElementById('ld-hold').textContent = '$' + ld.hold.toLocaleString();
+  document.getElementById('ld-total').textContent = '$' + (ld.alice + ld.bob + ld.hold).toLocaleString();
+  const el = document.getElementById('ld-msg');
+  el.className = 'status-msg' + (cls ? ' ' + cls : '');
+  el.textContent = msg;
+}
+function ledgerSend() {
+  if (ld.alice < 100) { renderLedger('Blocked: Alice only has $' + ld.alice + '. Balance cannot go negative.', 'bad'); return; }
+  ld.alice -= 100; ld.bob += 100;
+  renderLedger('Transferred $100 from Alice to Bob. Total stays $1,500.', 'ok');
+}
+function ledgerOverdraft() { renderLedger('Blocked: Alice cannot send $5,000 (balance is $' + ld.alice + '). Zero change.', 'bad'); }
+function ledgerCrash() { renderLedger('Server crashed and restarted from disk checkpoint. Exact balances restored (Total: $1,500).', 'ok'); }
+function ledgerReset() { ld = { alice: 1000, bob: 500, hold: 0 }; renderLedger('Reset. Total money starts at $1,500.'); }
+
+function showUpgrade(which) {
+  document.getElementById('upg-btn-12').classList.toggle('btn-primary', which === 1);
+  document.getElementById('upg-btn-23').classList.toggle('btn-primary', which === 2);
+  if (which === 1) {
+    document.getElementById('upg-before').innerHTML =
+      '<div class="ver">Version 1 (saved on disk)</div><div>sku: 42</div><div>priceCents: 1999</div><div>stock: 12</div><div>legacyTaxCode: 7</div>';
+    document.getElementById('upg-after').innerHTML =
+      '<div class="ver">Version 2 (upgraded)</div><div>sku: 42</div><div>priceCents: 1999</div><div>stock: 12</div><div>legacyTaxCode: 7</div><div class="field-add">+ supplierId: none</div>';
+    const m = document.getElementById('upg-msg');
+    m.className = 'status-msg ok';
+    m.textContent = 'Proved lossless: every v1 field survived intact. Safe to ship.';
+  } else {
+    document.getElementById('upg-before').innerHTML =
+      '<div class="ver">Version 2</div><div>sku: 42</div><div>priceCents: 1999</div><div>stock: 12</div><div class="field-drop">legacyTaxCode: 7</div><div>supplierId: none</div>';
+    document.getElementById('upg-after').innerHTML =
+      '<div class="ver">Version 3 (upgraded)</div><div>sku: 42</div><div>priceCents: 1999</div><div>stock: 12</div><div>supplierId: none</div>';
+    const m = document.getElementById('upg-msg');
+    m.className = 'status-msg warn';
+    m.textContent = 'Flagged in CI: "legacyTaxCode" was declared dropped. Lean proved all other fields stayed identical.';
+  }
+}
+
+let sh = { stock: 10, sales: 0, cash: 0, lastId: 0 };
+function renderShop(msg, cls) {
+  document.getElementById('sh-stock').textContent = String(sh.stock);
+  document.getElementById('sh-sales').textContent = String(sh.sales);
+  document.getElementById('sh-cash').textContent = '$' + sh.cash;
+  const el = document.getElementById('sh-msg');
+  el.className = 'status-msg' + (cls ? ' ' + cls : '');
+  el.textContent = msg;
+}
+function shopSell() {
+  sh.lastId += 1; sh.stock -= 1; sh.sales += 1; sh.cash += 5;
+  renderShop('Recorded sale #' + sh.lastId + ' ($5). Stock updated to ' + sh.stock + '.', 'ok');
+}
+function shopDuplicate() {
+  if (sh.lastId === 0) { renderShop('Record a sale first, then click retry to see duplicate protection.', 'warn'); return; }
+  renderShop('Ignored duplicate retry for sale #' + sh.lastId + '. Returned saved receipt without double-charging.', 'ok');
+}
+function shopReset() { sh = { stock: 10, sales: 0, cash: 0, lastId: 0 }; renderShop('Reset. Ready to record offline sales.'); }
+
+const FALLBACK_BOARD = {
+  size: 5, start: { x: 0, y: 0 }, flag: { x: 4, y: 4 },
+  walls: [{ x: 3, y: 3 }, { x: 4, y: 3 }, { x: 3, y: 4 }, { x: 0, y: 4 }, { x: 4, y: 0 }]
+};
+const BOARD = (window.ANICUT_SITE_DATA && window.ANICUT_SITE_DATA.gridArenaBoard) || FALLBACK_BOARD;
+let mazePos = { ...BOARD.start };
+let mazeBump = null;
+function isWall(x, y) { return BOARD.walls.some(w => w.x === x && w.y === y); }
+function renderMaze() {
+  const grid = document.getElementById('maze-grid');
+  grid.innerHTML = '';
+  for (let y = 0; y < BOARD.size; y++) {
+    for (let x = 0; x < BOARD.size; x++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      if (x === mazePos.x && y === mazePos.y) { cell.classList.add('player'); cell.textContent = '●'; }
+      else if (x === BOARD.flag.x && y === BOARD.flag.y) { cell.classList.add('flag'); cell.textContent = '⚑'; }
+      else if (isWall(x, y)) {
+        cell.classList.add('wall');
+        if (mazeBump && mazeBump.x === x && mazeBump.y === y) cell.classList.add('bump');
+        cell.textContent = '■';
+      }
+      grid.appendChild(cell);
+    }
+  }
+}
+function mazeMove(dir) {
+  const prev = { ...mazePos }; mazeBump = null;
+  const msgEl = document.getElementById('maze-msg');
+  if (BOARD.transitions && BOARD.transitions[`${mazePos.x},${mazePos.y},${dir}`]) {
+    const tr = BOARD.transitions[`${mazePos.x},${mazePos.y},${dir}`];
+    mazePos = { ...tr.next };
+    const out = tr.outputs && tr.outputs[0];
+    if (out && out.port === 'hitWall') {
+      mazeBump = out.payload && out.payload.blockedAt ? out.payload.blockedAt : null;
+      msgEl.className = 'status-msg bad';
+      msgEl.textContent = 'Blocked by a wall! Even wrapping around cannot cross it.';
+    } else {
+      const wrapped = Math.abs(mazePos.x - prev.x) > 1 || Math.abs(mazePos.y - prev.y) > 1;
+      msgEl.className = 'status-msg';
+      msgEl.textContent = wrapped
+        ? `Wrapped ${dir} to (${mazePos.x}, ${mazePos.y}). Still cannot reach the flag.`
+        : `Moved ${dir} to (${mazePos.x}, ${mazePos.y}).`;
+    }
+  }
+  renderMaze();
+}
+function mazeReset() {
+  mazePos = { ...BOARD.start }; mazeBump = null;
+  document.getElementById('maze-msg').className = 'status-msg';
+  document.getElementById('maze-msg').textContent = 'Back at top-left. Try wrapping off the left or top edge.';
+  renderMaze();
+}
+document.addEventListener('keydown', e => {
+  if (activeEx !== 'maze') return;
+  const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  if (map[e.key]) { e.preventDefault(); mazeMove(map[e.key]); }
+});
+
+const hashEx = location.hash.replace('#', '');
+showExample(EXAMPLES.includes(hashEx) ? hashEx : 'ledger');
+showUpgrade(1);
+renderMaze();
+</script>
+</body>
+</html>

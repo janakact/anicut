@@ -32,7 +32,7 @@ Or depend on it from another Lean 4 project in `lakefile.toml`:
 [[require]]
 name = "anicut"
 git = "https://github.com/janakact/anicut.git"
-rev = "v0.2.0"
+rev = "v0.3.0"
 ```
 
 ---

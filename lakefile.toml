@@ -1,5 +1,5 @@
 name = "anicut"
-version = "0.2.0"
+version = "0.3.0"
 description = "anicut — Formally verified stateful backends in Lean 4, compiled to Rust."
 keywords = ["lean4", "formal-verification", "state-machines", "backends", "eip", "rust-ffi"]
 license = "Apache-2.0"
